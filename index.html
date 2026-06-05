@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#15233f" />
+  <title>สหกรณ์กลาโหมออนไลน์ | Defense Coop Market</title>
+  <meta name="description" content="ระบบสหกรณ์กลาโหมออนไลน์ สั่งสินค้าง่าย ซื้อก่อนจ่ายทีหลัง รับสินค้าเองที่สาขา" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== Login ===== -->
+  <div class="login" id="loginScreen" hidden>
+    <aside class="login__showcase" aria-hidden="true">
+      <div class="login__showbrand">
+        <span class="login__logo"><i class="ic-slot" data-icon="shield"></i></span>
+        <div><h1>สหกรณ์กลาโหมออนไลน์</h1><p>Defense Coop Market</p></div>
+      </div>
+      <div class="login__showbody">
+        <h2 class="login__showtitle">สั่งสินค้าออนไลน์<br />ซื้อก่อน จ่ายทีหลัง</h2>
+        <p class="login__showsub">ระบบสำหรับสมาชิกสหกรณ์กลาโหม ใช้วงเงินสมาชิก สะสมแต้ม รับปันผล และรับสินค้าเองที่สาขา</p>
+        <ul class="login__features">
+          <li><span class="login__feat-ic"><i class="ic-slot" data-icon="card"></i></span> ซื้อก่อน จ่ายทีหลัง ด้วยวงเงินสมาชิก</li>
+          <li><span class="login__feat-ic"><i class="ic-slot" data-icon="gift"></i></span> สะสมแต้ม แลกของรางวัล และรับปันผล</li>
+          <li><span class="login__feat-ic"><i class="ic-slot" data-icon="store"></i></span> รับสินค้าเองที่สาขา ไม่มีบริการจัดส่ง</li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="login__formwrap">
+      <div class="login__form">
+        <div class="login__brand login__brand--mobile">
+          <span class="login__logo"><i class="ic-slot" data-icon="shield"></i></span>
+          <div class="login__brandtext">
+            <h1>สหกรณ์กลาโหมออนไลน์</h1>
+            <p>Defense Coop Market</p>
+          </div>
+        </div>
+
+        <h2 class="login__title">เข้าสู่ระบบ</h2>
+        <p class="login__sub">ยินดีต้อนรับ เข้าใช้งานด้วยบัญชีสมาชิกหรือเจ้าหน้าที่</p>
+
+        <form id="loginForm" autocomplete="on" novalidate>
+          <div class="login__group">
+            <label class="login__label" for="loginUser">ชื่อผู้ใช้</label>
+            <div class="login__field">
+              <i class="ic-slot" data-icon="user"></i>
+              <input id="loginUser" name="username" type="text" autocomplete="username" placeholder="เช่น member" aria-describedby="loginError" />
+            </div>
+          </div>
+          <div class="login__group">
+            <label class="login__label" for="loginPass">รหัสผ่าน</label>
+            <div class="login__field">
+              <i class="ic-slot" data-icon="lock"></i>
+              <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" aria-describedby="loginError capsWarn" />
+              <button type="button" class="login__eye" id="loginEye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i class="ic-slot" data-icon="eye"></i></button>
+            </div>
+            <span class="login__caps" id="capsWarn" role="status" hidden><i class="ic-slot" data-icon="alert"></i> เปิดปุ่ม Caps Lock อยู่</span>
+          </div>
+          <div class="login__row">
+            <label class="login__remember"><input type="checkbox" id="rememberMe" /><span class="login__check" aria-hidden="true"></span> จดจำการเข้าสู่ระบบ</label>
+            <button type="button" class="login__forgot" id="forgotBtn">ลืมรหัสผ่าน?</button>
+          </div>
+          <p class="login__hint" id="loginHint" hidden>เดโม: ทุกบัญชีใช้รหัสผ่าน “1234” หรือเลือกเข้าใช้งานด่วนด้านล่างได้เลย</p>
+          <p class="login__error" id="loginError" role="alert" aria-live="assertive" hidden></p>
+          <button class="btn btn--primary btn--block btn--lg login__submit" type="submit"><span>เข้าสู่ระบบ</span><i class="ic-slot" data-icon="arrow-right"></i></button>
+        </form>
+
+        <div class="login__divider"><span>หรือเข้าใช้งานด่วน (เดโม)</span></div>
+        <div class="login__roles" id="loginRoles" role="group" aria-label="เข้าใช้งานด่วนตามบทบาท"></div>
+
+        <p class="login__support"><i class="ic-slot" data-icon="phone"></i> ต้องการความช่วยเหลือ? ติดต่อเจ้าหน้าที่สหกรณ์ โทร. 0 2XXX XXXX</p>
+        <p class="login__note"><i class="ic-slot" data-icon="truck-off"></i> รับสินค้าเองที่สาขา · ไม่มีบริการจัดส่ง</p>
+        <button type="button" class="login__reset" id="loginResetBtn"><i class="ic-slot" data-icon="refresh"></i> รีเซ็ตข้อมูลเดโมและเริ่มใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Auth Loading ===== -->
+  <div class="auth-loader" id="authLoader" hidden>
+    <div class="auth-loader__logo">
+      <span class="auth-loader__ring" aria-hidden="true"></span>
+      <span class="auth-loader__badge"><i class="ic-slot" data-icon="shield"></i></span>
+    </div>
+    <div class="auth-loader__text">
+      <strong id="authLoaderName">ยินดีต้อนรับ</strong>
+      <span id="authLoaderMsg">กำลังเข้าสู่ระบบ...</span>
+    </div>
+    <div class="auth-loader__bar"><span id="authLoaderBar"></span></div>
+  </div>
+
+  <!-- ===== แถบประกาศการรับสินค้า ===== -->
+  <div class="notice-bar" role="note">
+    <i class="ic-slot" data-icon="truck-off" aria-hidden="true"></i>
+    <span><strong>ไม่มีบริการจัดส่งจากร้าน</strong> · กรุณามารับสินค้าเองที่สาขา หรือเรียกรถมารับสินค้าเอง</span>
+  </div>
+
+  <!-- ===== Header ===== -->
+  <header class="header">
+    <div class="header__inner">
+      <button class="icon-btn header__menu" id="mobileMenuBtn" aria-label="เปิดเมนู" aria-expanded="false">
+        <i class="ic-slot" data-icon="menu"></i>
+      </button>
+
+      <a href="#" class="brand" data-nav="home" aria-label="หน้าแรก">
+        <span class="brand__mark"><i class="ic-slot" data-icon="shield"></i></span>
+        <span class="brand__text">
+          <span class="brand__title">สหกรณ์กลาโหมออนไลน์</span>
+          <span class="brand__sub">Defense Coop Market</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="mainNav" aria-label="เมนูหลัก"></nav>
+
+      <div class="header__right">
+        <button class="icon-btn header__line" id="hdrLine" data-nav="lineoa" aria-label="ช่องทาง LINE OA">
+          <i class="ic-slot" data-icon="message"></i>
+        </button>
+        <button class="icon-btn header__cart" id="hdrCart" data-nav="cart" aria-label="ตะกร้าสินค้า">
+          <i class="ic-slot" data-icon="cart"></i>
+          <span class="badge-dot" id="cartBadge" hidden>0</span>
+        </button>
+        <div class="user-chip" id="userChip">
+          <button class="user-chip__btn" id="userChipBtn" aria-haspopup="true" aria-expanded="false">
+            <span class="user-chip__avatar"><i class="ic-slot" data-icon="user"></i></span>
+            <span class="user-chip__text">
+              <span class="user-chip__name" id="userChipName">—</span>
+              <span class="user-chip__role" id="userChipRole">—</span>
+            </span>
+            <i class="ic-slot user-chip__caret" data-icon="chevron-down"></i>
+          </button>
+          <div class="user-chip__menu" id="userMenu" hidden>
+            <div class="user-chip__info">
+              <strong id="userMenuName">—</strong>
+              <small id="userMenuRole">—</small>
+              <small id="userMenuUnit" class="user-chip__unit">—</small>
+            </div>
+            <button class="user-chip__action" id="resetDemoBtn"><i class="ic-slot" data-icon="refresh"></i>รีเซ็ตข้อมูลเดโม</button>
+            <button class="user-chip__logout" id="logoutBtn"><i class="ic-slot" data-icon="logout"></i>ออกจากระบบ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main" id="main">
+
+    <!-- ============ 1. HOME ============ -->
+    <section class="section is-active" id="section-home" aria-label="หน้าแรก">
+      <!-- Hero กะทัดรัด + บัตรสมาชิก -->
+      <div class="home-hero">
+        <div class="home-hero__text">
+          <span class="hero__eyebrow">ระบบสำหรับสมาชิกสหกรณ์กลาโหม</span>
+          <h1 class="home-hero__title">สั่งสินค้าออนไลน์ ซื้อก่อน จ่ายทีหลัง</h1>
+          <p class="home-hero__desc">เลือกของจากร้านสหกรณ์ใกล้คุณ ใช้วงเงินสมาชิก สะสมแต้ม และรับเองที่สาขา</p>
+          <div class="home-hero__cta">
+            <button class="btn btn--primary btn--lg" data-nav="shop"><i class="ic-slot" data-icon="store"></i>เริ่มสั่งสินค้า</button>
+            <button class="btn btn--outline btn--lg" data-nav="paylater"><i class="ic-slot" data-icon="wallet"></i>เช็กวงเงิน</button>
+          </div>
+        </div>
+
+        <aside class="member-card member-card--compact" aria-label="บัญชีสมาชิกของฉัน">
+          <div class="member-card__head"><span>บัญชีสมาชิก</span><i class="ic-slot" data-icon="shield"></i></div>
+          <div class="member-card__balance">
+            <span class="member-card__label">วงเงินคงเหลือ</span>
+            <span class="member-card__amount" id="heroCredit">—</span>
+            <span class="member-card__of">จากวงเงินทั้งหมด <span id="heroCreditTotal">—</span></span>
+          </div>
+          <div class="member-card__stats">
+            <div><span class="member-card__label">แต้มสะสม</span><strong id="heroPoints">—</strong></div>
+            <div><span class="member-card__label">ปันผลสะสม</span><strong id="heroDividend">—</strong></div>
+            <div><span class="member-card__label">ออเดอร์รอรับ</span><strong id="heroWaiting">—</strong></div>
+          </div>
+          <div class="member-card__name">
+            <i class="ic-slot" data-icon="user"></i>
+            <span><strong id="heroName">—</strong><br /><small id="heroUnit">—</small></span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- แถบข้อมูลใช้งาน (ยุบจาก 4 ขั้นตอน) -->
+      <div class="info-strip">
+        <span class="info-strip__item"><i class="ic-slot" data-icon="truck-off"></i> รับเองที่สาขา · ไม่มีบริการจัดส่ง</span>
+        <span class="info-strip__sep" aria-hidden="true"></span>
+        <span class="info-strip__item"><i class="ic-slot" data-icon="card"></i> ซื้อก่อน จ่ายทีหลัง ด้วยวงเงินสมาชิก</span>
+        <span class="info-strip__sep" aria-hidden="true"></span>
+        <span class="info-strip__item"><i class="ic-slot" data-icon="message"></i> สั่งผ่าน LINE OA ได้ ไม่ต้องโหลดแอป</span>
+      </div>
+
+      <!-- หมวดหมู่ -->
+      <div class="section-head section-head--row"><h2 class="section-title">เลือกซื้อตามหมวดหมู่</h2></div>
+      <div class="cat-row" id="homeCats"></div>
+
+      <!-- แบนเนอร์ Pay Later -->
+      <div class="promo-banner">
+        <div class="promo-banner__text">
+          <strong>ซื้อก่อน จ่ายทีหลัง</strong>
+          <span>ใช้วงเงินสมาชิกสูงสุด 10,000 บาท สะสมแต้มทุกการสั่งซื้อ</span>
+        </div>
+        <button class="btn btn--accent" data-nav="paylater"><i class="ic-slot" data-icon="wallet"></i>ดูวงเงินของฉัน</button>
+      </div>
+
+      <!-- สินค้าแนะนำ -->
+      <div class="section-head section-head--row">
+        <h2 class="section-title">สินค้าแนะนำ</h2>
+        <button class="see-all" data-nav="shop">ดูทั้งหมด<i class="ic-slot" data-icon="chevron-right"></i></button>
+      </div>
+      <div class="grid grid--4" id="homeFeatured"></div>
+
+      <!-- สินค้าโปรโมชัน -->
+      <div class="section-head section-head--row">
+        <h2 class="section-title">สินค้าโปรโมชัน</h2>
+        <button class="see-all" data-gocat="สินค้าโปรโมชัน">ดูทั้งหมด<i class="ic-slot" data-icon="chevron-right"></i></button>
+      </div>
+      <div class="grid grid--4" id="homePromo"></div>
+    </section>
+
+    <!-- ============ 2. LINE OA ============ -->
+    <section class="section" id="section-lineoa" aria-label="LINE Official Account">
+      <div class="section-head">
+        <h2 class="section-title">เข้าใช้งานผ่าน LINE OA</h2>
+        <p class="section-desc">LINE OA เป็นทางเข้าหลัก สมาชิกไม่ต้องโหลดแอปใหม่ สั่งสินค้า เช็กวงเงิน ดูแต้ม และติดตามสถานะได้จาก LINE</p>
+      </div>
+
+      <div class="line-layout">
+        <div class="phone">
+          <div class="phone__bar">
+            <i class="ic-slot" data-icon="chevron-left"></i>
+            <span class="phone__oa"><span class="phone__ava"><i class="ic-slot" data-icon="shield"></i></span><span><strong>สหกรณ์กลาโหม</strong><small>Official Account</small></span></span>
+            <i class="ic-slot" data-icon="menu"></i>
+          </div>
+          <div class="phone__chat">
+            <div class="bubble">สวัสดีครับ ยินดีต้อนรับสู่ร้านสหกรณ์กลาโหม เลือกเมนูด้านล่างเพื่อเริ่มใช้งานได้เลย</div>
+            <div class="bubble bubble--note"><i class="ic-slot" data-icon="info"></i> ไม่มีบริการจัดส่ง กรุณามารับสินค้าที่สาขา</div>
+          </div>
+          <div class="richmenu" role="group" aria-label="LINE Rich Menu">
+            <button class="richmenu__item" data-richmenu="shop"><i class="ic-slot" data-icon="store"></i><span>สั่งสินค้า</span></button>
+            <button class="richmenu__item" data-richmenu="paylater"><i class="ic-slot" data-icon="wallet"></i><span>เช็กวงเงิน</span></button>
+            <button class="richmenu__item" data-richmenu="points"><i class="ic-slot" data-icon="gift"></i><span>แต้ม / คูปอง</span></button>
+            <button class="richmenu__item" data-richmenu="orders"><i class="ic-slot" data-icon="clipboard"></i><span>สถานะออเดอร์</span></button>
+            <button class="richmenu__item" data-richmenu="branch"><i class="ic-slot" data-icon="map-pin"></i><span>สาขารับสินค้า</span></button>
+            <button class="richmenu__item" data-richmenu="contact"><i class="ic-slot" data-icon="phone"></i><span>ติดต่อร้าน</span></button>
+          </div>
+        </div>
+
+        <div class="line-info">
+          <div class="panel">
+            <h3 class="panel__title">ใช้งานง่ายผ่าน LINE</h3>
+            <p class="muted">กดปุ่มใน Rich Menu ด้านซ้ายเพื่อทดลองใช้งาน ระบบจะพาไปยังเมนูที่ต้องการทันที</p>
+          </div>
+          <ul class="checklist">
+            <li>สั่งสินค้าออนไลน์จากร้านสหกรณ์ใกล้คุณ</li>
+            <li>เช็กวงเงิน Pay Later แบบเรียลไทม์</li>
+            <li>ดูแต้มสะสมและคูปองส่วนลด</li>
+            <li>ติดตามสถานะออเดอร์จนถึงพร้อมรับ</li>
+            <li>ดูสาขารับสินค้าและติดต่อร้านได้ทันที</li>
+          </ul>
+          <div class="callout callout--info"><i class="ic-slot" data-icon="info"></i><span><strong>สั่งผ่าน LINE ได้ ไม่ต้องโหลดแอปใหม่</strong> — ทุกฟีเจอร์ของเว็บใช้ได้บน LINE OA ของร้าน</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. SHOP ============ -->
+    <section class="section" id="section-shop" aria-label="สินค้า">
+      <div class="section-head">
+        <h2 class="section-title">เลือกสินค้า</h2>
+        <p class="section-desc">ทุกคำสั่งซื้อได้รับแต้มสะสม · สินค้าหลายรายการใช้ Pay Later ได้</p>
+      </div>
+
+      <div class="callout callout--warning"><i class="ic-slot" data-icon="truck-off"></i><span>ไม่มีบริการจัดส่งจากร้าน — เลือกรับเองที่สาขา หรือเรียกรถมารับสินค้าเอง</span></div>
+
+      <div class="toolbar">
+        <div class="search">
+          <i class="ic-slot" data-icon="search"></i>
+          <input type="search" id="shopSearch" placeholder="ค้นหาสินค้า เช่น ข้าวสาร น้ำดื่ม" aria-label="ค้นหาสินค้า" />
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="payLaterOnly" />
+          <span class="switch__track"></span>
+          <span>เฉพาะที่ใช้ Pay Later ได้</span>
+        </label>
+      </div>
+
+      <div class="shop-actions">
+        <button class="btn btn--accent" id="aiBasketBtn"><i class="ic-slot" data-icon="sparkles"></i>จัดตะกร้าให้ฉันในงบ 1,000 บาท</button>
+        <button class="btn btn--outline" id="reorderBtn"><i class="ic-slot" data-icon="refresh"></i>ซื้อซ้ำรายการเดิม</button>
+      </div>
+
+      <div class="ai-suggest" id="aiSuggestBox" hidden>
+        <span class="ai-suggest__icon"><i class="ic-slot" data-icon="sparkles"></i></span>
+        <div><strong>คำแนะนำตะกร้าสินค้า</strong><p id="aiSuggestText">—</p></div>
+      </div>
+
+      <div class="chips" id="categoryChips" role="tablist" aria-label="หมวดสินค้า"></div>
+
+      <div class="grid grid--4" id="productGrid"></div>
+      <p class="empty-line" id="shopEmpty" hidden>ไม่พบสินค้าที่ค้นหา ลองคำอื่นดูนะครับ</p>
+    </section>
+
+    <!-- ============ 4. CART ============ -->
+    <section class="section" id="section-cart" aria-label="ตะกร้าสินค้า">
+      <div class="section-head">
+        <h2 class="section-title">ตะกร้าสินค้า และการชำระเงิน</h2>
+        <p class="section-desc">ตรวจสอบรายการ เลือกวิธีชำระเงินและสาขารับสินค้า</p>
+      </div>
+
+      <div class="cart-layout">
+        <div class="cart-main">
+          <div class="cart-head" id="cartHead" hidden>
+            <h3 class="cart-head__title">รายการในตะกร้า <span id="cartCountLabel"></span></h3>
+          </div>
+          <div id="cartItems"></div>
+          <div class="empty-state" id="cartEmpty">
+            <i class="ic-slot empty-state__icon" data-icon="cart"></i>
+            <p>ยังไม่มีสินค้าในตะกร้า</p>
+            <button class="btn btn--primary" data-nav="shop">เริ่มเลือกสินค้า</button>
+          </div>
+
+          <div class="checkout-form" id="checkoutForm" hidden>
+            <fieldset class="cart-block payfs">
+              <legend class="cart-block__title">วิธีชำระเงิน</legend>
+              <div class="pay-opts">
+                <label class="pay-opt">
+                  <input type="radio" name="payMethod" value="now" checked />
+                  <span class="pay-opt__box"><i class="ic-slot" data-icon="building"></i><span><strong>จ่ายที่สาขา</strong><small>เงินสด / บัตร / พร้อมเพย์ตอนรับของ</small></span><i class="ic-slot pay-opt__check" data-icon="check"></i></span>
+                </label>
+                <label class="pay-opt">
+                  <input type="radio" name="payMethod" value="qr" />
+                  <span class="pay-opt__box"><i class="ic-slot" data-icon="scan"></i><span><strong>QR พร้อมเพย์</strong><small>สแกนจ่ายทันทีด้วย Mobile Banking</small></span><i class="ic-slot pay-opt__check" data-icon="check"></i></span>
+                </label>
+                <label class="pay-opt">
+                  <input type="radio" name="payMethod" value="later" />
+                  <span class="pay-opt__box"><i class="ic-slot" data-icon="card"></i><span><strong>ใช้ Pay Later</strong><small>ซื้อก่อนจ่ายทีหลัง วงเงินสมาชิก</small></span><i class="ic-slot pay-opt__check" data-icon="check"></i></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="cart-block">
+              <h3 class="cart-block__title">รับสินค้าที่สาขา</h3>
+              <label class="cart-label" for="branchSelect">เลือกสาขา</label>
+              <div class="field"><i class="ic-slot" data-icon="map-pin"></i><select id="branchSelect" aria-label="เลือกสาขารับสินค้า"></select></div>
+              <fieldset class="payfs cart-subfs">
+                <legend class="cart-label">ช่วงเวลารับสินค้า</legend>
+                <div class="chips chips--time" id="pickupSlots"></div>
+              </fieldset>
+            </div>
+
+            <div class="cart-block">
+              <h3 class="cart-block__title">หมายเหตุถึงร้านค้า <span class="cart-block__opt">(ถ้ามี)</span></h3>
+              <textarea id="orderNote" rows="2" placeholder="เช่น ขอใบเสร็จ, นัดหมายเพิ่มเติม"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <aside class="summary" id="cartSummary" hidden>
+          <h3 class="summary__title">สรุปคำสั่งซื้อ</h3>
+          <div class="sum-row"><span>ยอดรวมสินค้า</span><strong id="sumSubtotal">0 ฿</strong></div>
+          <div class="sum-row sum-row--muted"><span>แต้มที่จะได้รับ</span><span id="sumEarnPoints">0 แต้ม</span></div>
+          <label class="use-points">
+            <input type="checkbox" id="usePoints" />
+            <span>ใช้แต้มเป็นส่วนลด <small id="usePointsHint">—</small></span>
+          </label>
+          <div class="sum-row sum-row--muted" id="discountRow" hidden><span>ส่วนลดจากแต้ม</span><span id="sumDiscount">-0 ฿</span></div>
+          <div class="sum-row sum-row--total"><span>ยอดสุทธิ</span><strong id="sumTotal">0 ฿</strong></div>
+          <div class="callout callout--warning callout--sm"><i class="ic-slot" data-icon="truck-off"></i><span>ไม่มีบริการจัดส่ง ลูกค้าต้องมารับสินค้าเอง หรือเรียกรถมารับสินค้า</span></div>
+          <button class="btn btn--primary btn--block btn--lg" id="checkoutBtn"><i class="ic-slot" data-icon="check"></i>ยืนยันคำสั่งซื้อ</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 5. PAY LATER ============ -->
+    <section class="section" id="section-paylater" aria-label="วงเงิน Pay Later">
+      <div class="section-head">
+        <h2 class="section-title">วงเงิน Pay Later ของฉัน</h2>
+        <p class="section-desc">ซื้อก่อน จ่ายทีหลัง ด้วยวงเงินสมาชิก</p>
+      </div>
+
+      <!-- การ์ดวงเงินหลัก -->
+      <div class="credit-hero">
+        <div class="credit-hero__ring" id="creditRing" role="img" aria-label="สัดส่วนการใช้วงเงิน">
+          <span class="credit-hero__ring-center">
+            <span class="credit-hero__pct" id="clPct">0%</span>
+            <small>ใช้ไปแล้ว</small>
+          </span>
+        </div>
+        <div class="credit-hero__info">
+          <span class="credit-hero__label">วงเงินคงเหลือที่ใช้ได้</span>
+          <span class="credit-hero__value" id="clRemain">0 ฿</span>
+          <div class="credit-hero__meta">
+            <span>วงเงินทั้งหมด<strong id="clTotal">0 ฿</strong></span>
+            <span>ใช้ไปแล้ว<strong id="clUsed">0 ฿</strong></span>
+            <span>สถานะ<strong id="clStatus">—</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ยอดที่ต้องชำระ -->
+      <div class="due-card" id="dueCard"></div>
+
+      <div class="callout callout--info"><i class="ic-slot" data-icon="info"></i><span><strong>Pay Later เป็นวงเงินสมาชิก</strong> กรุณาตรวจสอบยอดชำระและวันครบกำหนดทุกครั้ง การชำระตรงเวลามีผลต่อสิทธิประโยชน์สมาชิก</span></div>
+
+      <div class="section-head"><h3 class="section-title">ประวัติการใช้ Pay Later</h3></div>
+      <div class="paylater-history" id="payLaterHistory"></div>
+    </section>
+
+    <!-- ============ 6. POINTS & REWARDS ============ -->
+    <section class="section" id="section-points" aria-label="แต้มสะสมและของรางวัล">
+      <div class="section-head">
+        <h2 class="section-title">แต้มสะสม และของรางวัล</h2>
+        <p class="section-desc">รับแต้มทุกคำสั่งซื้อ นำไปใช้เป็นส่วนลด หรือแลกของรางวัลได้</p>
+      </div>
+
+      <!-- กระเป๋าแต้ม -->
+      <div class="points-hero">
+        <div class="points-hero__info">
+          <span class="points-hero__label">แต้มสะสมของฉัน</span>
+          <span class="points-hero__value"><span id="ptBalance">0</span> <small>แต้ม</small></span>
+          <div class="points-hero__tags">
+            <span class="points-hero__tag"><i class="ic-slot" data-icon="percent"></i> เทียบเป็นส่วนลด <strong id="ptDiscount">0 ฿</strong></span>
+            <span class="points-hero__tag points-hero__tag--warn"><i class="ic-slot" data-icon="clock"></i> ใกล้หมดอายุ <strong id="ptExpire">0</strong> แต้ม</span>
+          </div>
+        </div>
+        <span class="points-hero__badge"><i class="ic-slot" data-icon="star"></i></span>
+      </div>
+
+      <!-- นำแต้มไปใช้ -->
+      <div class="section-head"><h3 class="section-title">นำแต้มไปใช้</h3><p class="section-desc">เลือกได้ว่าจะรับเป็นส่วนลดเงิน หรือแลกของรางวัล</p></div>
+      <div class="grid grid--2">
+        <div class="use-way">
+          <span class="use-way__icon"><i class="ic-slot" data-icon="percent"></i></span>
+          <div class="use-way__body">
+            <h3>รับเป็นส่วนลดเงิน</h3>
+            <p>ทุก 100 แต้ม = ส่วนลด 50 บาท นำไปลดยอดในหน้าชำระเงินได้ทันที</p>
+          </div>
+          <button class="btn btn--outline" id="redeemPointsBtn"><i class="ic-slot" data-icon="percent"></i>ใช้แต้มเป็นส่วนลด</button>
+        </div>
+        <div class="use-way use-way--accent">
+          <span class="use-way__icon"><i class="ic-slot" data-icon="gift"></i></span>
+          <div class="use-way__body">
+            <h3>แลกเป็นของรางวัล</h3>
+            <p>นำแต้มแลกของใช้ในบ้าน เช่น หม้อหุงข้าว กระติกน้ำร้อน พัดลม</p>
+          </div>
+          <button class="btn btn--accent" id="seeRewardsBtn"><i class="ic-slot" data-icon="gift"></i>ดูของรางวัล</button>
+        </div>
+      </div>
+
+      <!-- แคตตาล็อกของรางวัล -->
+      <div class="section-head"><h3 class="section-title">ของรางวัลแลกแต้ม</h3><p class="section-desc">ใช้แต้มสะสมแลกของใช้คุณภาพดีจากสหกรณ์</p></div>
+      <div class="callout callout--warning"><i class="ic-slot" data-icon="truck-off"></i><span>ของรางวัลรับเองที่สาขา ไม่มีบริการจัดส่ง</span></div>
+      <div class="grid grid--4" id="rewardsGrid"></div>
+
+      <!-- ประวัติการแลก -->
+      <div id="redeemHistoryWrap" hidden>
+        <div class="section-head"><h3 class="section-title">ของรางวัลที่แลกล่าสุด</h3></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>วันที่</th><th>ของรางวัล</th><th>แต้มที่ใช้</th><th>รหัสรับของ</th></tr></thead>
+            <tbody id="redeemHistory"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ปันผลและสิทธิประโยชน์ -->
+      <div class="section-head"><h3 class="section-title">ปันผล และสิทธิประโยชน์</h3></div>
+      <div class="grid grid--2" id="dividendCards"></div>
+      <div class="callout callout--info"><i class="ic-slot" data-icon="info"></i><span>ยอดซื้อและประวัติการชำระอาจใช้ประกอบการพิจารณาสิทธิประโยชน์สมาชิก สมาชิกที่ชำระตรงเวลามีโอกาสได้รับสิทธิประโยชน์เพิ่มเติม</span></div>
+    </section>
+
+    <!-- ============ 7. ORDERS ============ -->
+    <section class="section" id="section-orders" aria-label="สถานะคำสั่งซื้อ">
+      <div class="section-head">
+        <h2 class="section-title">สถานะคำสั่งซื้อ</h2>
+        <p class="section-desc">ติดตามออเดอร์ของคุณจนถึงพร้อมรับสินค้าที่สาขา</p>
+      </div>
+      <div id="ordersList"></div>
+      <div class="empty-state" id="ordersEmpty">
+        <i class="ic-slot empty-state__icon" data-icon="clipboard"></i>
+        <p>ยังไม่มีคำสั่งซื้อ</p>
+        <button class="btn btn--primary" data-nav="shop">เริ่มสั่งสินค้า</button>
+      </div>
+    </section>
+
+    <!-- ============ 8. MERCHANT ============ -->
+    <section class="section" id="section-merchant" aria-label="ร้านค้า">
+      <div class="section-head">
+        <h2 class="section-title">ระบบร้านค้า (ร้านสหกรณ์ย่อย)</h2>
+        <p class="section-desc">จัดการออเดอร์ เปลี่ยนสถานะ และแจ้งเตือนลูกค้าผ่าน LINE</p>
+      </div>
+      <div class="grid grid--3" id="merchantCards"></div>
+
+      <div class="section-head section-head--row">
+        <h3 class="section-title">คิวออเดอร์</h3>
+        <span class="muted">กดปุ่มเพื่อเลื่อนสถานะออเดอร์ไปขั้นถัดไป</span>
+      </div>
+      <div class="kanban" id="kanbanBoard"></div>
+    </section>
+
+    <!-- ============ คลังสินค้า (POS) — เจ้าหน้าที่ร้าน ============ -->
+    <section class="section" id="section-inventory" aria-label="คลังสินค้า">
+      <div class="section-head">
+        <h2 class="section-title">คลังสินค้า</h2>
+        <p class="section-desc">เช็กสต็อก ดูสินค้าที่ต้องเติม และปรับจำนวนคงเหลือในสาขา</p>
+      </div>
+
+      <div class="inv-alert" id="invAlert" hidden>
+        <span class="inv-alert__ic"><i class="ic-slot" data-icon="alert"></i></span>
+        <div class="inv-alert__body"><strong id="invAlertText">—</strong><span>ควรเติมสต็อกก่อนสินค้าหมด เพื่อให้ลูกค้าสั่งได้ต่อเนื่อง</span></div>
+        <button class="btn btn--accent btn--sm" id="invBulkBtn"><i class="ic-slot" data-icon="refresh"></i>เติมที่ใกล้หมดทั้งหมด</button>
+      </div>
+
+      <div class="grid grid--4" id="invCards"></div>
+
+      <div class="toolbar">
+        <div class="search">
+          <i class="ic-slot" data-icon="search"></i>
+          <input type="search" id="invSearch" placeholder="ค้นหาสินค้า เช่น ข้าวสาร น้ำดื่ม" aria-label="ค้นหาสินค้าในคลัง" />
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="invLowOnly" />
+          <span class="switch__track"></span>
+          <span>เฉพาะที่ต้องเติม</span>
+        </label>
+        <div class="viewtoggle" role="group" aria-label="รูปแบบการแสดงผล">
+          <button class="viewtoggle__btn is-active" data-invview="grid" aria-pressed="true" aria-label="แสดงแบบตาราง"><i class="ic-slot" data-icon="grid"></i></button>
+          <button class="viewtoggle__btn" data-invview="list" aria-pressed="false" aria-label="แสดงแบบรายการ"><i class="ic-slot" data-icon="list"></i></button>
+        </div>
+      </div>
+      <div class="chips" id="invCats" role="group" aria-label="กรองหมวดสินค้า"></div>
+
+      <div class="inv-grid" id="invGrid"></div>
+      <p class="empty-line" id="invEmpty" hidden>ไม่พบสินค้าตามที่กรอง</p>
+    </section>
+
+    <!-- ============ 9. AI ============ -->
+    <section class="section" id="section-ai" aria-label="ผู้ช่วยอัจฉริยะ">
+      <div class="section-head">
+        <h2 class="section-title">ผู้ช่วยอัจฉริยะ</h2>
+        <p class="section-desc">ตัวช่วยวิเคราะห์สำหรับสมาชิกและร้านค้า</p>
+      </div>
+
+      <div class="mascot-intro">
+        <div class="mascot-intro__art" id="aiMascot" aria-hidden="true"></div>
+        <div class="mascot-intro__text">
+          <h3 id="aiIntroTitle">สวัสดีค่ะ น้องพอเพียงยินดีช่วยดูแลค่ะ</h3>
+          <p id="aiIntroText">ผู้ช่วยดิจิทัลของสมาชิกสหกรณ์กลาโหม คอยช่วยสั่งสินค้า จัดตะกร้าให้พอดีงบ เช็กวงเงิน Pay Later ดูแต้ม-ปันผล และติดตามสถานะออเดอร์ พร้อมเตือนเสมอว่าใช้จ่ายอย่างพอเพียงและรับสินค้าเองที่สาขา</p>
+          <button class="btn btn--primary btn--sm" id="openCbBtn">คุยกับน้องพอเพียง</button>
+        </div>
+      </div>
+
+      <div class="grid grid--2" id="aiPanelGrid">
+        <div class="panel" id="aiMemberPanel">
+          <h3 class="panel__title">สำหรับสมาชิก</h3>
+          <div class="ai-chat" id="aiChatMember"></div>
+          <div class="ai-btns">
+            <button class="btn btn--outline btn--sm" data-ai="budget">แนะนำสินค้าตามงบ</button>
+            <button class="btn btn--outline btn--sm" data-ai="paylater">เช็กวงเงิน Pay Later</button>
+            <button class="btn btn--outline btn--sm" data-ai="due">เตือนยอดครบกำหนด</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel__title">สำหรับร้านค้า</h3>
+          <div class="ai-chat" id="aiChatMerchant"></div>
+          <div class="ai-btns">
+            <button class="btn btn--outline btn--sm" data-ai="bestseller">สินค้าขายดีวันนี้</button>
+            <button class="btn btn--outline btn--sm" data-ai="lowstock">สินค้าใกล้หมด</button>
+            <button class="btn btn--outline btn--sm" data-ai="promo">แนะนำโปรโมชัน</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10. ADMIN ============ -->
+    <section class="section" id="section-admin" aria-label="ผู้บริหารสหกรณ์กลาง">
+      <div class="section-head section-head--row">
+        <div>
+          <h2 class="section-title">แดชบอร์ดผู้บริหารสหกรณ์กลาง</h2>
+          <p class="section-desc">ภาพรวมทุกสาขา · ข้อมูลประจำเดือนมิถุนายน 2569</p>
+        </div>
+        <button class="btn btn--outline btn--sm" id="adminReportBtn"><i class="ic-slot" data-icon="message"></i>ส่งรายงานให้ผู้จัดการสาขา</button>
+      </div>
+
+      <div class="grid grid--4" id="adminCards"></div>
+
+      <div class="admin-layout">
+        <div class="panel">
+          <div class="panel__head">
+            <h3 class="panel__title">แนวโน้มยอดขาย</h3>
+            <div class="seg" id="adminPeriod" role="group" aria-label="เลือกช่วงเวลา">
+              <button class="seg__btn is-active" data-period="7" aria-pressed="true">7 วัน</button>
+              <button class="seg__btn" data-period="30" aria-pressed="false">30 วัน</button>
+            </div>
+          </div>
+          <div class="chart" id="adminChart" aria-label="กราฟยอดขาย"></div>
+        </div>
+        <div class="panel">
+          <div class="panel__head"><h3 class="panel__title">ผลงานรายสาขา</h3><span class="muted">กดดูรายละเอียด</span></div>
+          <div class="branchlist" id="adminBranches"></div>
+        </div>
+      </div>
+
+      <div class="grid grid--2">
+        <div class="panel"><div class="panel__head"><h3 class="panel__title">สินค้าขายดี 5 อันดับ</h3></div><ol class="rank" id="adminTopProducts"></ol></div>
+        <div class="panel"><div class="panel__head"><h3 class="panel__title">สมาชิกใช้งานสูงสุด</h3></div><ol class="rank rank--member" id="adminTopMembers"></ol></div>
+      </div>
+
+      <div class="ai-insight">
+        <div class="ai-insight__icon"><i class="ic-slot" data-icon="sparkles"></i></div>
+        <div><strong>ข้อเสนอแนะเชิงวิเคราะห์</strong><p id="adminInsight">—</p></div>
+      </div>
+    </section>
+
+    <!-- ============ จัดการสาขา — ผู้บริหาร ============ -->
+    <section class="section" id="section-branches" aria-label="จัดการสาขา">
+      <div class="section-head section-head--row">
+        <div>
+          <h2 class="section-title">จัดการสาขา</h2>
+          <p class="section-desc">ภาพรวมและผลงานของทุกสาขาในสังกัด</p>
+        </div>
+        <button class="btn btn--outline btn--sm" id="branchAnnounceBtn"><i class="ic-slot" data-icon="message"></i>ส่งประกาศถึงทุกสาขา</button>
+      </div>
+
+      <div class="grid grid--4" id="branchKpis"></div>
+
+      <div class="toolbar">
+        <div class="search">
+          <i class="ic-slot" data-icon="search"></i>
+          <input type="search" id="branchSearch" placeholder="ค้นหาสาขา หรือผู้จัดการ" aria-label="ค้นหาสาขา" />
+        </div>
+        <div class="seg" id="branchSort" role="group" aria-label="เรียงลำดับสาขา">
+          <button class="seg__btn is-active" data-branchsort="sales" aria-pressed="true">ยอดขายสูงสุด</button>
+          <button class="seg__btn" data-branchsort="change" aria-pressed="false">การเติบโต</button>
+        </div>
+      </div>
+
+      <div class="bcard-grid" id="branchGrid"></div>
+      <p class="empty-line" id="branchEmpty" hidden>ไม่พบสาขาตามที่ค้นหา</p>
+    </section>
+
+  </main>
+
+  <!-- ===== Bottom Nav ===== -->
+  <nav class="bottomnav" id="bottomNav" aria-label="เมนูด้านล่าง"></nav>
+
+  <!-- ===== Drawer ===== -->
+  <div class="drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="drawer__panel">
+      <div class="drawer__top">
+        <span class="brand brand--drawer"><span class="brand__mark"><i class="ic-slot" data-icon="shield"></i></span><span class="brand__title">สหกรณ์กลาโหม</span></span>
+        <button class="icon-btn" id="drawerClose" aria-label="ปิดเมนู"><i class="ic-slot" data-icon="close"></i></button>
+      </div>
+      <div class="drawer__user" id="drawerUser"></div>
+      <div class="drawer__links" id="drawerLinks"></div>
+      <button class="drawer__action" id="drawerReset"><i class="ic-slot" data-icon="refresh"></i>รีเซ็ตข้อมูลเดโม</button>
+      <button class="drawer__logout" id="drawerLogout"><i class="ic-slot" data-icon="logout"></i>ออกจากระบบ</button>
+    </div>
+  </div>
+
+  <!-- ===== Modal ===== -->
+  <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__box" id="modalBox"></div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <!-- ===== น้องพอเพียง — Chatbot ===== -->
+  <div class="cb-hint" id="cbHint">สวัสดีค่ะ ให้น้องพอเพียงช่วยอะไรดีคะ?</div>
+  <button class="cb-fab" id="cbFab" aria-label="เปิดแชทผู้ช่วย น้องพอเพียง">
+    <span class="cb-fab__mascot" id="cbFabMascot"></span>
+    <span class="cb-fab__dot" aria-hidden="true"></span>
+  </button>
+
+  <section class="cb" id="cbWindow" aria-hidden="true" aria-label="ผู้ช่วย น้องพอเพียง">
+    <header class="cb__head">
+      <span class="cb__ava" id="cbHeadMascot" aria-hidden="true"></span>
+      <div class="cb__id">
+        <strong>น้องพอเพียง</strong>
+        <small><span class="cb__status" aria-hidden="true"></span> ผู้ช่วยสหกรณ์ · ออนไลน์</small>
+      </div>
+      <button class="icon-btn cb__close" id="cbClose" aria-label="ปิดแชท"><i class="ic-slot" data-icon="close"></i></button>
+    </header>
+    <div class="cb__body" id="cbBody"></div>
+    <div class="cb__quick" id="cbQuick"></div>
+    <form class="cb__input" id="cbForm" autocomplete="off">
+      <input type="text" id="cbInput" placeholder="พิมพ์คำถาม เช่น วงเงินเหลือเท่าไหร่" aria-label="พิมพ์ข้อความถึงน้องพอเพียง" />
+      <button type="submit" class="cb__send" aria-label="ส่งข้อความ"><i class="ic-slot" data-icon="send"></i></button>
+    </form>
+    <div class="cb__note"><i class="ic-slot" data-icon="truck-off"></i> ไม่มีบริการจัดส่ง · รับสินค้าเองที่สาขา</div>
+  </section>
+
+  <footer class="footer">
+    <p>ระบบสหกรณ์กลาโหมออนไลน์ (Defense Coop Market) — เดโมจำลองเพื่อการนำเสนอ</p>
+    <p class="footer__sub"><i class="ic-slot" data-icon="truck-off"></i> ไม่มีบริการจัดส่งจากร้าน · รับสินค้าเองที่สาขา หรือเรียกรถมารับสินค้าเอง</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
