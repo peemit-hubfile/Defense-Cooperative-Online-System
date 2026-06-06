@@ -8,7 +8,51 @@
 const $  = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 const baht = (n) => Number(n).toLocaleString('th-TH') + ' ฿';
+const money2 = (n) => Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const LS_KEY = 'defenseCoopMarket_v3';
+
+/* ข้อมูลผู้ออกเอกสาร (สำหรับใบเสร็จ/ใบกำกับภาษี) */
+const ORG = {
+  name: 'สหกรณ์กลาโหม จำกัด',
+  taxId: '0 9940 00100 12 3',
+  addr: 'เลขที่ 1 ถนนสนามไชย แขวงพระบรมมหาราชวัง เขตพระนคร กรุงเทพมหานคร 10200',
+  tel: '0 2222 1234',
+};
+const VAT_RATE = 0.07;
+
+/* แปลงจำนวนเงินเป็นข้อความภาษาไทย (บาท/สตางค์) */
+function bahtText(amount) {
+  const numTxt = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+  const unitTxt = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+  function readGroup(str) {
+    let s = '';
+    const len = str.length;
+    for (let i = 0; i < len; i++) {
+      const d = +str[i];
+      const pos = len - i - 1;
+      if (d === 0) continue;
+      if (pos === 1 && d === 1) s += 'สิบ';
+      else if (pos === 1 && d === 2) s += 'ยี่สิบ';
+      else if (pos === 0 && d === 1 && len > 1) s += 'เอ็ด';
+      else s += numTxt[d] + unitTxt[pos];
+    }
+    return s;
+  }
+  function readFull(str) {
+    if (str.length > 6) {
+      const head = str.slice(0, str.length - 6);
+      const tail = str.slice(str.length - 6);
+      return readFull(head) + 'ล้าน' + readGroup(tail);
+    }
+    return readGroup(str);
+  }
+  amount = Math.round(Number(amount) * 100) / 100;
+  const intPart = Math.floor(amount);
+  const satang = Math.round((amount - intPart) * 100);
+  let txt = (intPart === 0 ? 'ศูนย์' : readFull(String(intPart))) + 'บาท';
+  txt += satang === 0 ? 'ถ้วน' : readGroup(String(satang)) + 'สตางค์';
+  return txt;
+}
 
 /* ============ ชุดไอคอน SVG (เส้น สม่ำเสมอ) ============ */
 const ICONS = {
@@ -72,12 +116,43 @@ const ICONS = {
   list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.3"/><circle cx="4" cy="12" r="1.3"/><circle cx="4" cy="18" r="1.3"/>',
   edit: '<path d="M4 20.5h4l10.5-10.5-4-4L4 16.5z"/><path d="m13.5 6.5 4 4"/>',
   'eye-off': '<path d="M3 3l18 18"/><path d="M10.6 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.1 3.8M6.2 6.2A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 3.3-.6"/><path d="M9.5 9.5a3 3 0 0 0 4.2 4.2"/>',
+  'file-text': '<path d="M6.5 3.5h7l4 4V20a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M13 3.5V8h4.5"/><path d="M9 12.5h6M9 16h6"/>',
+  receipt: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3"/>',
+  printer: '<path d="M7 9V3.5h10V9"/><rect x="4.5" y="9" width="15" height="7" rx="1.5"/><path d="M7 14h10v6.5H7z"/><path d="M16.5 12h.01"/>',
 };
 function icon(name, extra = '') {
   return `<svg class="ic ${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 function hydrateIcons(ctx = document) {
   $$('[data-icon]', ctx).forEach(el => { el.innerHTML = icon(el.dataset.icon); el.removeAttribute('data-icon'); });
+}
+
+/* รูปสินค้า: ใช้ไฟล์ภาพถ้ามี (images/products/<id>.png หรือกำหนด p.img เอง)
+   ถ้าโหลดรูปไม่สำเร็จ จะ fallback กลับเป็นไอคอนเส้นอัตโนมัติ */
+function productMedia(p) {
+  const src = p.img || `images/products/${p.id}.jpg`;
+  return `<img class="prod-img" src="${src}" alt="${p.name}" loading="lazy" data-fb="${p.icon}" onerror="prodImgError(this)">`;
+}
+function prodImgError(img) {
+  const span = document.createElement('span');
+  span.innerHTML = icon(img.getAttribute('data-fb') || 'box');
+  const svg = span.firstElementChild;
+  if (svg) img.replaceWith(svg);
+}
+function rewardMedia(r) {
+  const src = r.img || `images/rewards/${r.id}.jpg`;
+  return `<img class="reward-img" src="${src}" alt="${r.name}" loading="lazy" data-fb="${r.icon}" onerror="prodImgError(this)">`;
+}
+/* QR พร้อมเพย์: ใช้รูปจริง images/qr-code.png ถ้ามี
+   ถ้าโหลดไม่สำเร็จ จะ fallback เป็นลาย QR ที่ระบบวาดให้อัตโนมัติ */
+function qrPayMedia(seedStr) {
+  return `<img class="modal__qr-img" src="images/qr-code.png" alt="QR พร้อมเพย์ สำหรับชำระเงิน" data-fb="${seedStr}" onerror="qrImgError(this)">`;
+}
+function qrImgError(img) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal__qr';
+  wrap.innerHTML = qrCells(img.getAttribute('data-fb') || 'PAY');
+  img.replaceWith(wrap);
 }
 
 /* ============ ข้อมูลเริ่มต้น ============ */
@@ -194,6 +269,13 @@ const TIMELINE = [
   { key: 'ready', icon: 'check-circle', label: 'พร้อมรับสินค้า' },
   { key: 'done',  icon: 'store',     label: 'รับสินค้าแล้ว' },
 ];
+const STATUS_MSG = {
+  wait:   'ร้านได้รับคำสั่งซื้อแล้ว กำลังตรวจสอบก่อนเริ่มจัดของ',
+  prep:   'ร้านกำลังจัดเตรียมสินค้าของคุณ',
+  ready:  'สินค้าพร้อมแล้ว นำรหัสรับสินค้าไปแสดงที่สาขาได้เลย',
+  done:   'รับสินค้าเรียบร้อยแล้ว ขอบคุณที่ใช้บริการสหกรณ์',
+  cancel: 'คำสั่งซื้อนี้ถูกยกเลิกแล้ว',
+};
 
 /* ============ State ============ */
 let state;
@@ -270,7 +352,7 @@ function navigate(section) {
   closeDrawer();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   const r = { shop: renderProducts, cart: renderCart, paylater: renderPayLater, points: renderPoints,
-              orders: renderOrders, merchant: renderMerchant, inventory: renderInventory, admin: renderAdmin, branches: renderBranches, home: renderHome };
+              orders: renderOrders, merchant: renderMerchant, inventory: renderInventory, admin: renderAdmin, branches: renderBranches, home: renderHome, ai: renderAi };
   if (r[section]) r[section]();
 }
 
@@ -285,7 +367,7 @@ function toast(msg, type = 'info') {
   setTimeout(() => { el.classList.add('is-out'); setTimeout(() => el.remove(), 300); }, 3200);
 }
 function openModal(html) { $('#modalBox').innerHTML = html; hydrateIcons($('#modalBox')); $('#modal').classList.add('is-open'); $('#modal').setAttribute('aria-hidden', 'false'); }
-function closeModal() { $('#modal').classList.remove('is-open'); $('#modal').setAttribute('aria-hidden', 'true'); }
+function closeModal() { $('#modal').classList.remove('is-open', 'modal--wide'); $('#modal').setAttribute('aria-hidden', 'true'); }
 function openDrawer() { $('#mobileDrawer').classList.add('is-open'); $('#mobileMenuBtn').setAttribute('aria-expanded', 'true'); }
 function closeDrawer() { $('#mobileDrawer').classList.remove('is-open'); $('#mobileMenuBtn').setAttribute('aria-expanded', 'false'); }
 
@@ -504,7 +586,7 @@ function productCard(p) {
   if (p.payLater) flags.push('<span class="tag tag--paylater">Pay Later</span>');
   return `<div class="product">
     <div class="product__thumb product__thumb--${CAT_THUMB[p.cat] || 'essential'}">
-      ${icon(p.icon)}
+      ${productMedia(p)}
       <div class="product__flags">${flags.join('')}</div>
     </div>
     <div class="product__body">
@@ -574,7 +656,7 @@ function renderCart() {
   $('#checkoutForm').hidden = empty;
   $('#cartItems').innerHTML = empty ? '' : entries.map(x => `
     <div class="cart-item">
-      <div class="cart-item__thumb">${icon(x.icon)}</div>
+      <div class="cart-item__thumb">${productMedia(x)}</div>
       <div class="cart-item__info">
         <div class="cart-item__name">${x.name}</div>
         <div class="cart-item__unit">${baht(x.price)} / ชิ้น</div>
@@ -636,8 +718,8 @@ function showQrPayment(amount, onPaid) {
     <p class="modal__desc">สแกน QR ด้วยแอปธนาคารหรือ Mobile Banking</p>
     <div class="qrpay">
       <div class="qrpay__amount"><span>ยอดที่ต้องชำระ</span><strong>${baht(amount)}</strong></div>
-      <div class="modal__qr">${qrCells('PAY' + amount + selectedPickup)}</div>
-      <p class="qrpay__name">${icon('shield')} สหกรณ์กลาโหม (พร้อมเพย์)</p>
+      ${qrPayMedia('PAY' + amount + selectedPickup)}
+      <p class="qrpay__name"><img class="brand-logo qrpay__logo" src="images/logo.svg" alt="" /> สหกรณ์กลาโหม (พร้อมเพย์)</p>
     </div>
     <div class="callout callout--info callout--sm" style="margin:0 0 14px">${icon('info')}<span>เมื่อชำระเงินสำเร็จในแอปแล้ว กดปุ่ม “ชำระเงินแล้ว” เพื่อยืนยันคำสั่งซื้อ</span></div>
     <div class="modal__actions">
@@ -709,6 +791,9 @@ function showOrderSuccess(o) {
       <div class="modal__row modal__row--hl"><span>รหัสรับสินค้า</span><strong>${o.pickup}</strong></div>
     </div>
     <div class="callout callout--warning callout--sm" style="margin:0 0 14px">${icon('truck-off')}<span>ไม่มีบริการจัดส่ง กรุณานำรหัสออเดอร์มารับสินค้าที่สาขา หรือเรียกรถมารับสินค้าเอง</span></div>
+    ${o.pay === 'qr'
+      ? `<button class="btn btn--outline btn--block" data-bill="${o.id}" style="margin-bottom:10px">${icon('receipt')}ดูใบเสร็จ / ใบกำกับภาษี</button>`
+      : `<p class="success-billnote">${icon('receipt')}<span>รับใบเสร็จ / ใบกำกับภาษีได้ที่สาขาเมื่อชำระเงิน</span></p>`}
     <div class="modal__actions">
       <button class="btn btn--ghost" data-modal-close>ปิด</button>
       <button class="btn btn--primary" id="goOrdersBtn">ดูสถานะออเดอร์</button>
@@ -855,7 +940,7 @@ function renderRewards() {
     const can = pts >= r.points;
     const need = r.points - pts;
     return `<div class="reward ${can ? '' : 'reward--locked'}">
-      <div class="reward__thumb">${icon(r.icon)}${can ? '' : `<span class="reward__lock">${icon('lock')}อีก ${ptNum(need)}</span>`}</div>
+      <div class="reward__thumb">${rewardMedia(r)}${can ? '' : `<span class="reward__lock">${icon('lock')}อีก ${ptNum(need)}</span>`}</div>
       <div class="reward__body">
         <span class="reward__name">${r.name}</span>
         <span class="reward__pts">${ptNum(r.points)} <small>แต้ม</small></span>
@@ -936,36 +1021,76 @@ function renderOrders() {
   $('#ordersList').innerHTML = mine.map(orderCard).join('');
 }
 function orderCard(o) {
-  const b = state.branches.find(x => x.id === o.branchId) || { name: '-' };
+  const b = state.branches.find(x => x.id === o.branchId) || { name: '-', area: '' };
   const st = STATUS[o.status];
-  const isReady = o.status === 'ready', cancelled = o.status === 'cancel';
-  const timeline = cancelled
-    ? `<div class="callout callout--error" style="margin:14px 0">${icon('x-circle')}<span>ออเดอร์นี้ถูกยกเลิกแล้ว</span></div>`
-    : `<div class="timeline">${TIMELINE.map(t => {
-        const cur = st.step;
-        const cls = t.key === o.status ? 'is-current' : (STATUS[t.key].step < cur ? 'is-done' : '');
+  const cancelled = o.status === 'cancel';
+
+  // โฟกัส: ความคืบหน้า + ข้อความสถานะปัจจุบัน
+  const focus = cancelled
+    ? `<div class="order__focus order__focus--cancel">${icon('x-circle')}<span>${STATUS_MSG.cancel}</span></div>`
+    : `<div class="order__focus">
+        <div class="oprog" role="img" aria-label="ขั้นที่ ${st.step + 1} จาก 4 ${st.label}">${[0,1,2,3].map(i => `<span class="oprog__seg ${i <= st.step ? 'is-on' : ''}"></span>`).join('')}</div>
+        <p class="order__step">ขั้นที่ ${st.step + 1}/4 · <strong>${st.label}</strong></p>
+        <p class="order__hint">${STATUS_MSG[o.status]}</p>
+      </div>`;
+
+  // สรุปแบบย่อ: ภาพสินค้า + ยอด + รหัสรับ
+  const thumbs = o.items.slice(0, 3).map(it => `<span class="order__thumb">${productMedia(it)}</span>`).join('')
+    + (o.items.length > 3 ? `<span class="order__thumb order__thumb--more">+${o.items.length - 3}</span>` : '');
+
+  // ปุ่มหลักตามสถานะ + ปุ่มที่เหลือไว้ในรายละเอียด
+  const actBtns = {
+    qr:   `<button class="btn btn--outline btn--sm" data-qr="${o.id}">${icon('scan')}QR รับสินค้า</button>`,
+    copy: `<button class="btn btn--outline btn--sm" data-copy="${o.id}">${icon('copy')}คัดลอกรหัส</button>`,
+    bill: cancelled ? '' : `<button class="btn btn--outline btn--sm" data-bill="${o.id}">${icon('receipt')}${o.paid ? 'ใบเสร็จ/ใบกำกับภาษี' : 'ใบแจ้งยอด'}</button>`,
+    map:  `<button class="btn btn--outline btn--sm" data-map="${o.branchId}">${icon('map-pin')}แผนที่สาขา</button>`,
+    line: `<button class="btn btn--green btn--sm" data-line="${o.id}">${icon('message')}ติดต่อร้าน</button>`,
+  };
+  let primaryBtn = '', usedKey = null;
+  if (o.status === 'ready')      { primaryBtn = `<button class="btn btn--primary btn--sm" data-qr="${o.id}">${icon('scan')}QR รับสินค้า</button>`; usedKey = 'qr'; }
+  else if (o.status === 'done')  { primaryBtn = `<button class="btn btn--primary btn--sm" data-bill="${o.id}">${icon('receipt')}ใบเสร็จ/ใบกำกับภาษี</button>`; usedKey = 'bill'; }
+  else if (!cancelled)           { primaryBtn = `<button class="btn btn--green btn--sm" data-line="${o.id}">${icon('message')}ติดต่อร้าน</button>`; usedKey = 'line'; }
+  const detailBtns = Object.keys(actBtns).filter(k => k !== usedKey).map(k => actBtns[k]).filter(Boolean).join('');
+
+  const timeline = cancelled ? '' : `<div class="timeline">${TIMELINE.map(t => {
+        const cls = t.key === o.status ? 'is-current' : (STATUS[t.key].step < st.step ? 'is-done' : '');
         return `<div class="tl-step ${cls}"><div class="tl-dot">${icon(t.icon)}</div><div class="tl-label">${t.label}</div></div>`;
       }).join('')}</div>`;
-  return `<div class="order">
+
+  return `<div class="order order--${o.status}">
     <div class="order__head">
       <span class="order__title"><span class="order__id">${o.id}</span><span class="order__date">${icon('clock')} สั่งเมื่อ ${formatDate(o.date)}</span></span>
       <span class="badge ${st.badge}">${st.label}</span>
     </div>
-    <ul class="order__items">${o.items.map(it => `<li class="order-item"><span class="order-item__ic">${icon(it.icon)}</span><span class="order-item__name">${it.name}</span><span class="order-item__qty">×${it.qty}</span><span class="order-item__price">${baht(it.price * it.qty)}</span></li>`).join('')}</ul>
-    <div class="order__meta">
-      <span>${icon('map-pin')} รับที่ ${b.name}</span>
-      ${o.pickupTime ? `<span>${icon('clock')} ${o.pickupTime}</span>` : ''}
-      <span>${icon('wallet')} รวม ${baht(o.total)}</span>
-      <span>${icon(payIcon(o.pay))} ${payLabel(o.pay)}</span>
-      <span>${icon('scan')} รหัสรับสินค้า: <strong>${o.pickup}</strong></span>
+
+    ${focus}
+
+    <div class="order__summary">
+      <div class="order__thumbs">${thumbs}</div>
+      <div class="order__facts">
+        <span class="order__fact-main">${o.items.length} รายการ · ${baht(o.total)}</span>
+        <span class="order__fact-sub">${icon('map-pin')}${b.name}${o.pickupTime ? ` · ${o.pickupTime}` : ''}</span>
+      </div>
+      <div class="order__code">
+        <span class="order__code-label">รหัสรับสินค้า</span>
+        <strong>${o.pickup}</strong>
+      </div>
     </div>
-    ${timeline}
-    ${isReady ? `<div class="order__ready">${icon('bell')}<span>สินค้าของคุณพร้อมรับแล้ว กรุณานำรหัสออเดอร์ไปแจ้งที่สาขา</span></div>` : ''}
+
     <div class="order__actions">
-      <button class="btn btn--outline btn--sm" data-copy="${o.id}">${icon('copy')}คัดลอกรหัส</button>
-      <button class="btn btn--outline btn--sm" data-qr="${o.id}">${icon('scan')}QR รับสินค้า</button>
-      <button class="btn btn--outline btn--sm" data-map="${o.branchId}">${icon('map-pin')}แผนที่สาขา</button>
-      <button class="btn btn--green btn--sm" data-line="${o.id}">${icon('message')}ติดต่อร้าน</button>
+      ${primaryBtn}
+      <button class="btn btn--ghost btn--sm order__toggle" data-toggle-order aria-expanded="false">${icon('chevron-down')}<span class="order__toggle-label">ดูรายละเอียด</span></button>
+    </div>
+
+    <div class="order__details" hidden>
+      <ul class="order__items">${o.items.map(it => `<li class="order-item"><span class="order-item__ic">${productMedia(it)}</span><span class="order-item__name">${it.name}</span><span class="order-item__qty">×${it.qty}</span><span class="order-item__price">${baht(it.price * it.qty)}</span></li>`).join('')}</ul>
+      ${timeline}
+      <div class="order__meta">
+        <span>${icon('map-pin')} รับที่ ${b.name}${b.area ? ` (${b.area})` : ''}</span>
+        <span>${icon(payIcon(o.pay))} ${payLabel(o.pay)}</span>
+        ${o.note ? `<span>${icon('clipboard')} ${o.note}</span>` : ''}
+      </div>
+      <div class="order__more-actions">${detailBtns}</div>
     </div>
   </div>`;
 }
@@ -994,6 +1119,112 @@ function showQR(orderId) {
     </div>
     <div class="callout callout--warning callout--sm" style="margin:0 0 14px">${icon('truck-off')}<span>รับสินค้าเองที่สาขาเท่านั้น ไม่มีบริการจัดส่ง</span></div>
     <div class="modal__actions"><button class="btn btn--primary btn--block" data-modal-close>ปิด</button></div>`);
+}
+
+/* ===================================================================
+   ใบเสร็จรับเงิน / ใบกำกับภาษี
+=================================================================== */
+function showInvoice(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  if (o.status === 'cancel') { toast('ออเดอร์ที่ยกเลิกแล้วออกใบเสร็จไม่ได้', 'warning'); return; }
+  const b = state.branches.find(x => x.id === o.branchId) || { name: '-', area: '' };
+  const isPaid = !!o.paid;
+  const grand = o.total;
+  const base = grand / (1 + VAT_RATE);
+  const vat = grand - base;
+  const docTitle = isPaid ? 'ใบเสร็จรับเงิน / ใบกำกับภาษี' : 'ใบแจ้งยอดค้างชำระ';
+  const docNo = o.id.replace('ORDER', isPaid ? 'INV' : 'BILL');
+  const buyerDetail = o.customer === state.member.name ? state.member.unit : 'สมาชิกสหกรณ์กลาโหม';
+  const rows = o.items.map((it, i) => `<tr>
+      <td class="num">${i + 1}</td>
+      <td>${it.name}</td>
+      <td class="num">${it.qty}</td>
+      <td class="num">${money2(it.price)}</td>
+      <td class="num">${money2(it.price * it.qty)}</td>
+    </tr>`).join('');
+
+  openModal(`
+    <div class="bill" id="invoiceSheet">
+      <div class="bill__head">
+        <div class="bill__org">
+          <img class="bill__logo" src="images/logo.svg" alt="" />
+          <div class="bill__org-info">
+            <h2 class="bill__org-name">${ORG.name}</h2>
+            <p class="bill__org-line">${ORG.addr}</p>
+            <p class="bill__org-line">เลขประจำตัวผู้เสียภาษี ${ORG.taxId} • สำนักงานใหญ่</p>
+            <p class="bill__org-line">โทร. ${ORG.tel}</p>
+          </div>
+        </div>
+        <div class="bill__titlebox">
+          <h1 class="bill__title">${docTitle}</h1>
+          <span class="bill__copy">ต้นฉบับ (ORIGINAL)</span>
+        </div>
+      </div>
+
+      <div class="bill__meta">
+        <div class="bill__party">
+          <span class="bill__label">ลูกค้า / ผู้ซื้อ</span>
+          <p class="bill__party-name">${o.customer}</p>
+          <p class="bill__party-sub">${buyerDetail}</p>
+        </div>
+        <div class="bill__docinfo">
+          <div><span>เลขที่เอกสาร</span><strong>${docNo}</strong></div>
+          <div><span>อ้างอิงออเดอร์</span><strong>${o.id}</strong></div>
+          <div><span>วันที่</span><strong>${formatDate(o.date)}</strong></div>
+          <div><span>สาขาที่ออก</span><strong>${b.name}</strong></div>
+        </div>
+      </div>
+
+      <table class="bill__table">
+        <thead>
+          <tr><th class="num">#</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">จำนวนเงิน</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      <div class="bill__summary">
+        <div class="bill__amount-text">
+          <span class="bill__label">จำนวนเงินรวมทั้งสิ้น (ตัวอักษร)</span>
+          <strong>( ${bahtText(grand)} )</strong>
+        </div>
+        <div class="bill__sum">
+          <div><span>มูลค่าสินค้า (ก่อน VAT)</span><span>${money2(base)}</span></div>
+          <div><span>ภาษีมูลค่าเพิ่ม 7%</span><span>${money2(vat)}</span></div>
+          <div class="bill__grand"><span>รวมทั้งสิ้น</span><span>${money2(grand)} บาท</span></div>
+        </div>
+      </div>
+
+      <div class="bill__payrow">
+        <span>${icon(payIcon(o.pay))} วิธีชำระเงิน: <strong>${payLabel(o.pay)}</strong></span>
+        <span class="bill__stamp ${isPaid ? 'is-paid' : 'is-unpaid'}">${isPaid ? icon('check-circle') + 'ชำระเงินแล้ว' : icon('alert') + 'ยังไม่ชำระเงิน'}</span>
+      </div>
+
+      <div class="bill__note">${icon('truck-off')}<span>รับสินค้าเองที่สาขา ไม่มีบริการจัดส่ง • ราคารวมภาษีมูลค่าเพิ่มแล้ว • เอกสารออกจากระบบอิเล็กทรอนิกส์</span></div>
+
+      <div class="bill__sign">
+        <div class="bill__sign-box"><span class="bill__sign-line"></span>ผู้รับเงิน / ผู้มีอำนาจลงนาม</div>
+        <div class="bill__sign-box"><span class="bill__sign-line"></span>ผู้รับสินค้า</div>
+      </div>
+    </div>
+
+    <div class="modal__actions bill__actions">
+      <button class="btn btn--outline btn--block" data-modal-close>ปิด</button>
+      <button class="btn btn--primary btn--block" data-print-invoice>${icon('printer')}พิมพ์ / บันทึก PDF</button>
+    </div>`);
+  $('#modal').classList.add('modal--wide');
+}
+
+function printInvoice() {
+  const sheet = $('#invoiceSheet');
+  if (!sheet) return;
+  let root = $('#printRoot');
+  if (!root) { root = document.createElement('div'); root.id = 'printRoot'; document.body.appendChild(root); }
+  const clone = sheet.cloneNode(true);
+  clone.removeAttribute('id');
+  root.innerHTML = '';
+  root.appendChild(clone);
+  window.print();
 }
 
 /* ===================================================================
@@ -1041,12 +1272,15 @@ function kanbanCard(o) {
   const cancelled = o.status === 'cancel';
   const nextLabel = { wait: 'รับออเดอร์', prep: 'จัดเสร็จ พร้อมให้รับ', ready: 'ยืนยันลูกค้ารับแล้ว' };
   let actions = '';
-  if (!cancelled && o.status !== 'done') {
-    actions += `<button class="btn btn--primary btn--sm btn--block" data-advance="${o.id}" aria-label="${nextLabel[o.status]} ออเดอร์ ${o.id}">${nextLabel[o.status]}${icon('arrow-right')}</button>`;
+  if (!cancelled) {
+    if (o.status !== 'done') {
+      actions += `<button class="btn btn--primary btn--sm btn--block" data-advance="${o.id}" aria-label="${nextLabel[o.status]} ออเดอร์ ${o.id}">${nextLabel[o.status]}${icon('arrow-right')}</button>`;
+    }
     const sub = [];
     if (o.status === 'prep' || o.status === 'ready') sub.push(`<button class="btn btn--green btn--sm" data-notify="${o.id}" aria-label="แจ้งเตือนลูกค้าผ่าน LINE ออเดอร์ ${o.id}">${icon('message')}แจ้ง LINE</button>`);
     if (o.status === 'wait') sub.push(`<button class="btn btn--danger btn--sm" data-cancel="${o.id}" aria-label="ยกเลิกออเดอร์ ${o.id}">ยกเลิก</button>`);
-    if (sub.length) actions += `<div class="kard__sub">${sub.join('')}</div>`;
+    sub.push(`<button class="btn btn--outline btn--sm" data-bill="${o.id}" aria-label="ออกใบกำกับภาษีออเดอร์ ${o.id}">${icon('receipt')}ใบกำกับภาษี</button>`);
+    actions += `<div class="kard__sub">${sub.join('')}</div>`;
   }
   return `<article class="kard ${cancelled ? 'kard--cancel' : ''}">
     <div class="kard__top"><span class="kard__id">${o.id}</span><span class="badge ${o.pay === 'later' ? 'badge--later' : 'badge--paid'}">${payLabel(o.pay)}</span></div>
@@ -1123,7 +1357,7 @@ function invCard(p) {
   const { out, low, badge, pct, barCls } = invMeta(p);
   return `<article class="inv ${low || out ? 'inv--low' : ''}">
     <div class="inv__top">
-      <span class="inv__thumb product__thumb--${CAT_THUMB[p.cat] || 'essential'}">${icon(p.icon)}</span>
+      <span class="inv__thumb product__thumb--${CAT_THUMB[p.cat] || 'essential'}">${productMedia(p)}</span>
       <div class="inv__info">
         <strong class="inv__name">${p.name}</strong>
         <span class="inv__cat">${p.cat}</span>
@@ -1145,7 +1379,7 @@ function invCard(p) {
 function invRow(p) {
   const { out, low, badge, pct, barCls } = invMeta(p);
   return `<article class="invrow ${low || out ? 'invrow--low' : ''}">
-    <span class="invrow__thumb product__thumb--${CAT_THUMB[p.cat] || 'essential'}">${icon(p.icon)}</span>
+    <span class="invrow__thumb product__thumb--${CAT_THUMB[p.cat] || 'essential'}">${productMedia(p)}</span>
     <div class="invrow__info">
       <strong class="invrow__name">${p.name}</strong>
       <span class="invrow__cat">${p.cat} · ${baht(p.price)}</span>
@@ -1235,43 +1469,206 @@ function cancelOrder(id) {
 }
 function notifyLine(id) {
   const o = state.orders.find(x => x.id === id);
+  const b = state.branches.find(x => x.id === o.branchId) || { name: '-' };
+  const ready = o.status === 'ready';
+  const headline = ready ? 'ออเดอร์ของคุณพร้อมให้รับแล้ว 🎉' : 'ร้านกำลังจัดเตรียมออเดอร์ของคุณ';
+  const lead = ready
+    ? 'กรุณานำรหัสรับสินค้าไปแสดงที่สาขา เพื่อรับสินค้าได้เลยค่ะ'
+    : 'เมื่อจัดสินค้าเสร็จเรียบร้อย ร้านจะแจ้งเตือนอีกครั้งให้มารับที่สาขาค่ะ';
   openModal(`
     <h3 class="modal__title">${icon('message')} ส่งแจ้งเตือนผ่าน LINE</h3>
-    <p class="modal__desc">ตัวอย่างข้อความที่จะส่งถึงลูกค้า</p>
-    <div class="line-preview">
-      <strong>LINE แจ้งเตือน</strong><br/>
-      ร้านสหกรณ์จัดสินค้าเรียบร้อยแล้ว กรุณานำรหัส <strong>${o.id}</strong> (รหัสรับสินค้า ${o.pickup}) มารับสินค้าที่สาขา<br/>
-      <em style="opacity:.9">หมายเหตุ: ไม่มีบริการจัดส่ง</em>
+    <p class="modal__desc">ตรวจข้อความก่อนส่งถึง <strong>${o.customer}</strong></p>
+    <div class="linechat">
+      <div class="linechat__head">
+        <span class="linechat__ava"><img class="brand-logo" src="images/logo.svg" alt="" /></span>
+        <div class="linechat__oa"><strong>สหกรณ์กลาโหม</strong><span>Official Account</span></div>
+        <span class="linechat__to">ถึง ${o.customer}</span>
+      </div>
+      <div class="linechat__body">
+        <div class="linechat__row">
+          <span class="linechat__ava linechat__ava--sm"><img class="brand-logo" src="images/logo.svg" alt="" /></span>
+          <div class="linechat__bubble">
+            <p class="linechat__title">🔔 ${headline}</p>
+            <p>สวัสดีค่ะ คุณ${o.customer}</p>
+            <p>${lead}</p>
+            <div class="linechat__facts">
+              <span><b>เลขออเดอร์</b> ${o.id}</span>
+              <span><b>รหัสรับสินค้า</b> ${o.pickup}</span>
+              <span><b>รับที่</b> ${b.name}</span>
+              ${o.pickupTime ? `<span><b>ช่วงเวลา</b> ${o.pickupTime}</span>` : ''}
+              <span><b>ยอดรวม</b> ${baht(o.total)}</span>
+            </div>
+            <p class="linechat__warn">🚫 ไม่มีบริการจัดส่ง รับเองที่สาขาเท่านั้น</p>
+            <span class="linechat__time" id="lineTime"></span>
+          </div>
+        </div>
+      </div>
     </div>
+    <div class="callout callout--info callout--sm" style="margin:0 0 14px">${icon('info')}<span>ข้อความจะถูกส่งเข้าแชต LINE ของลูกค้าผ่าน Official Account ของสหกรณ์</span></div>
     <div class="modal__actions">
-      <button class="btn btn--ghost" data-modal-close>ปิด</button>
-      <button class="btn btn--green" id="sendLineBtn">ส่งแจ้งเตือน</button>
+      <button class="btn btn--ghost" data-modal-close>ยกเลิก</button>
+      <button class="btn btn--green" id="sendLineBtn">${icon('send')}ส่งแจ้งเตือน</button>
     </div>`);
-  $('#sendLineBtn').onclick = () => { closeModal(); toast('ส่งแจ้งเตือนผ่าน LINE เรียบร้อยแล้ว', 'line'); };
+  $('#sendLineBtn').onclick = (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.innerHTML = icon('refresh') + 'กำลังส่ง...';
+    setTimeout(() => {
+      const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      const time = $('#lineTime');
+      if (time) time.innerHTML = `${icon('check')} ส่งแล้ว · ${t} น.`;
+      btn.classList.remove('is-loading');
+      btn.innerHTML = icon('check') + 'ส่งแล้ว';
+      setTimeout(() => { closeModal(); toast(`ส่งแจ้งเตือนถึง ${o.customer} ผ่าน LINE แล้ว`, 'line'); }, 800);
+    }, 1050);
+  };
 }
 
 /* ===================================================================
    AI
 =================================================================== */
 function aiMsg(text) { return `<div class="ai-msg"><div class="ai-msg__ava">${mascotAvatar()}</div><div class="ai-msg__text">${text}</div></div>`; }
-function aiMemberInit() { $('#aiChatMember').innerHTML = aiMsg('สวัสดีครับ ผมเป็นผู้ช่วยของสหกรณ์ เลือกหัวข้อด้านล่างเพื่อให้ช่วยได้เลยครับ'); }
-function aiMerchantInit() { $('#aiChatMerchant').innerHTML = aiMsg('สวัสดีครับร้านค้า ผมช่วยวิเคราะห์ยอดขายและสต็อกได้ ลองเลือกหัวข้อด้านล่างครับ'); }
+function aiMemberInit() { $('#aiChatMember').innerHTML = aiMsg('สวัสดีครับ ผมสรุปข้อมูลของคุณไว้ด้านบนแล้ว เลือกหัวข้อด้านล่างให้ช่วยเพิ่มได้เลยครับ'); }
+function aiMerchantInit() { $('#aiChatMerchant').innerHTML = aiMsg('สวัสดีครับร้านค้า ผมวิเคราะห์ยอดขายและสต็อกของวันนี้ไว้ด้านบนแล้ว เลือกหัวข้อเพื่อเจาะลึกได้เลยครับ'); }
 function aiPush(t, text) { $(t).insertAdjacentHTML('beforeend', aiMsg(text)); hydrateIcons($(t)); $(t).scrollTop = $(t).scrollHeight; }
-function aiRespond(kind) {
-  const m = state.member, remain = m.creditTotal - m.creditUsed;
-  const map = {
-    budget:     ['#aiChatMember', 'แนะนำตะกร้าสินค้าจำเป็นในงบ 1,000 บาท เช่น ข้าวสาร น้ำดื่ม ไข่ไก่ น้ำปลา ทิชชู่ กดปุ่ม "จัดตะกร้าให้ฉัน" ในหน้าสินค้าได้เลยครับ'],
-    paylater:   ['#aiChatMember', `สมาชิกยังมีวงเงินคงเหลือ ${baht(remain)} สามารถใช้ Pay Later กับตะกร้านี้ได้ครับ`],
-    due:        ['#aiChatMember', `ยอด Pay Later จะครบกำหนดชำระวันที่ ${formatDate(m.dueDate)} อย่าลืมเตรียมชำระเพื่อรักษาสิทธิประโยชน์สมาชิกนะครับ`],
-    bestseller: ['#aiChatMerchant', 'วันนี้สินค้าขายดีคือ น้ำดื่ม ข้าวสาร และไข่ไก่ แนะนำให้เพิ่มสต็อกน้ำดื่มอีก 20 แพ็กครับ'],
-    lowstock:   ['#aiChatMerchant', lowStockText()],
-    promo:      ['#aiChatMerchant', 'แนะนำจัดโปรสินค้าจำเป็นช่วงสิ้นเดือน เช่น ซื้อข้าวสารคู่กับน้ำมันพืชลดทันที และเน้นสื่อสารผ่าน LINE OA ครับ'],
-  };
-  const [t, text] = map[kind]; aiPush(t, text);
+
+/* ---- สรุปข้อมูลร้านจาก state จริง (ใช้ทั้งการ์ดสรุปและคำตอบ) ---- */
+function merchantStats() {
+  const o = state.orders;
+  const active = o.filter(x => x.status !== 'cancel');
+  const cnt = (s) => o.filter(x => x.status === s).length;
+  const todaySales = active.reduce((s, x) => s + x.total, 0);
+  const byPay = (k) => active.filter(x => x.pay === k).reduce((s, x) => s + x.total, 0);
+  const laterOrders = active.filter(x => x.pay === 'later' && !x.paid);
+  const laterOut = laterOrders.reduce((s, x) => s + x.total, 0);
+  const low = state.products.filter(p => p.stock > 0 && p.stock <= 10).sort((a, b) => a.stock - b.stock);
+  const out = state.products.filter(p => p.stock <= 0);
+  const tally = {};
+  active.forEach(x => x.items.forEach(it => { tally[it.name] = (tally[it.name] || 0) + it.qty; }));
+  const top = Object.keys(tally).map(name => ({ name, qty: tally[name] })).sort((a, b) => b.qty - a.qty);
+  return { o, active, cnt, todaySales, byPay, laterOrders, laterOut, low, out, top };
 }
-function lowStockText() {
-  const low = state.products.filter(p => p.stock <= 10).map(p => `${p.name} (เหลือ ${p.stock})`);
-  return low.length ? 'สินค้าใกล้หมด: ' + low.join(', ') + ' ควรเติมสต็อกด่วนครับ' : 'ตอนนี้สต็อกสินค้าทุกรายการอยู่ในเกณฑ์ปกติครับ';
+
+/* ---- การ์ดสรุป (แตะได้) ---- */
+function aiTile(ic, accent, label, value, attr) {
+  return `<button class="ai-tile" ${attr}>
+    <span class="ai-tile__ic ai-tile__ic--${accent}">${icon(ic)}</span>
+    <span class="ai-tile__val">${value}</span>
+    <span class="ai-tile__label">${label}</span>
+  </button>`;
+}
+function aiMerchantInsights() {
+  const s = merchantStats();
+  const topName = s.top.length ? s.top[0].name : '-';
+  return `<div class="ai-insights__head">${icon('sparkles')}<span>น้องพอเพียงวิเคราะห์ข้อมูลร้านของวันนี้ให้แล้ว — แตะการ์ดเพื่อดูรายละเอียด</span></div>
+    <div class="ai-tiles">
+      ${aiTile('clipboard', 'warn', 'ออเดอร์รอยืนยัน', s.cnt('wait') + ' รายการ', 'data-ai="orders"')}
+      ${aiTile('check-circle', 'green', 'พร้อมให้รับ', s.cnt('ready') + ' รายการ', 'data-ai="orders"')}
+      ${aiTile('wallet', 'navy', 'ยอดขายวันนี้', baht(s.todaySales), 'data-ai="salestoday"')}
+      ${aiTile('star', 'gold', 'ขายดีอันดับ 1', topName, 'data-ai="bestseller"')}
+      ${aiTile('alert', 'warn', 'ใกล้/หมดสต็อก', (s.low.length + s.out.length) + ' รายการ', 'data-ai="lowstock"')}
+      ${aiTile('card', 'navy', 'Pay Later ค้างชำระ', baht(s.laterOut), 'data-ai="laterdue"')}
+    </div>`;
+}
+function aiMemberInsights() {
+  const m = state.member;
+  const remain = m.creditTotal - m.creditUsed;
+  const mine = state.orders.filter(o => o.customer === m.name);
+  const activeOrders = mine.filter(o => ['wait', 'prep', 'ready'].includes(o.status)).length;
+  return `<div class="ai-insights__head">${icon('sparkles')}<span>น้องพอเพียงสรุปข้อมูลของคุณให้แล้ว — แตะการ์ดเพื่อดูเพิ่มเติม</span></div>
+    <div class="ai-tiles">
+      ${aiTile('card', 'navy', 'วงเงิน Pay Later คงเหลือ', baht(remain), 'data-ai="paylater"')}
+      ${aiTile('clock', 'warn', 'ครบกำหนดชำระ', formatDate(m.dueDate), 'data-ai="due"')}
+      ${aiTile('star', 'gold', 'แต้มสะสม', ptNum(m.points), 'data-ai="mypoints"')}
+      ${aiTile('clipboard', 'green', 'ออเดอร์กำลังดำเนินการ', activeOrders + ' รายการ', 'data-nav="orders"')}
+    </div>`;
+}
+function renderAi() {
+  const role = currentUser ? currentUser.role : 'member';
+  const host = $('#aiInsights');
+  if (host) { host.innerHTML = role === 'merchant' ? aiMerchantInsights() : aiMemberInsights(); hydrateIcons(host); }
+  aiMemberInit();
+  aiMerchantInit();
+}
+
+/* ---- คำตอบแบบมีโครงสร้าง (หัวข้อ + เนื้อหา + ปุ่มลัด) ---- */
+function aiAnswer(title, bodyHtml, action) {
+  return `<div class="ai-ans"><p class="ai-ans__title">${title}</p>${bodyHtml || ''}${action ? `<div class="ai-ans__act">${action}</div>` : ''}</div>`;
+}
+function aiList(rows) {
+  return `<div class="ai-list">${rows.map(r => `<div><span>${r[0]}</span><strong class="${r[2] || ''}">${r[1]}</strong></div>`).join('')}</div>`;
+}
+function aiGo(section, label) { return `<button class="btn btn--primary btn--xs" data-nav="${section}">${label} ${icon('arrow-right')}</button>`; }
+
+function aiAnswerMerchant(kind) {
+  const s = merchantStats();
+  if (kind === 'salestoday') {
+    return aiAnswer(`ยอดขายวันนี้ ${baht(s.todaySales)}`,
+      `<p>จาก ${s.active.length} ออเดอร์ แบ่งตามช่องทางชำระ:</p>` +
+      aiList([['QR พร้อมเพย์', baht(s.byPay('qr'))], ['เงินสด / จ่ายที่สาขา', baht(s.byPay('now'))], ['Pay Later', baht(s.byPay('later'))]]),
+      aiGo('merchant', 'ไปแดชบอร์ดร้าน'));
+  }
+  if (kind === 'bestseller') {
+    const top3 = s.top.slice(0, 3);
+    return aiAnswer('สินค้าขายดีวันนี้',
+      (top3.length ? aiList(top3.map((t, i) => [`${i + 1}. ${t.name}`, `${t.qty} ชิ้น`])) : '<p>ยังไม่มียอดขายวันนี้ครับ</p>') +
+      (top3.length ? `<p class="ai-hint">${icon('sparkles')}แนะนำเติมสต็อก “${top3[0].name}” เผื่อสัปดาห์หน้าครับ</p>` : ''),
+      aiGo('inventory', 'ไปจัดการสต็อก'));
+  }
+  if (kind === 'lowstock') {
+    const items = s.out.concat(s.low).slice(0, 6);
+    return aiAnswer(`สินค้าใกล้/หมดสต็อก ${s.out.length + s.low.length} รายการ`,
+      items.length ? aiList(items.map(p => [p.name, p.stock <= 0 ? 'หมด' : 'เหลือ ' + p.stock, p.stock <= 0 ? 'is-out' : 'is-low'])) : '<p>ทุกรายการอยู่ในเกณฑ์ปกติครับ</p>',
+      aiGo('inventory', 'ไปเติมสต็อก'));
+  }
+  if (kind === 'orders') {
+    return aiAnswer('สรุปคิวออเดอร์ตอนนี้',
+      aiList([['รอยืนยัน', s.cnt('wait') + ' รายการ'], ['กำลังจัดสินค้า', s.cnt('prep') + ' รายการ'], ['พร้อมให้รับ', s.cnt('ready') + ' รายการ']]),
+      aiGo('merchant', 'ไปจัดการออเดอร์'));
+  }
+  if (kind === 'laterdue') {
+    return aiAnswer(`Pay Later ค้างชำระ ${baht(s.laterOut)}`,
+      s.laterOrders.length ? `<p>จาก ${s.laterOrders.length} ออเดอร์:</p>` + aiList(s.laterOrders.slice(0, 5).map(o => [`${o.customer} · ${o.id}`, baht(o.total)])) : '<p>ไม่มียอดค้างชำระครับ</p>',
+      aiGo('merchant', 'ดูออเดอร์ทั้งหมด'));
+  }
+  if (kind === 'promo') {
+    return aiAnswer('แนะนำโปรโมชันช่วงนี้',
+      `<p>ช่วงสิ้นเดือนแนะนำจับคู่สินค้าจำเป็นเพื่อกระตุ้นยอด เช่น</p>` +
+      aiList([['ข้าวสาร + น้ำมันพืช', 'ลด 10฿'], ['ผงซักฟอก + น้ำยาล้างจาน', 'ลด 15฿'], ['ซื้อครบ 500฿', 'รับแต้ม ×2']]) +
+      `<p class="ai-hint">${icon('message')}สื่อสารผ่าน LINE OA ของสหกรณ์เพื่อให้สมาชิกรับรู้ทั่วถึงครับ</p>`,
+      aiGo('merchant', 'ไปหน้าร้าน'));
+  }
+  return aiAnswer('ขออภัย', '<p>ยังไม่มีข้อมูลหัวข้อนี้ครับ</p>');
+}
+function aiAnswerMember(kind) {
+  const m = state.member, remain = m.creditTotal - m.creditUsed;
+  if (kind === 'budget') {
+    return aiAnswer('จัดตะกร้าตามงบ 1,000 บาท',
+      `<p>แนะนำสินค้าจำเป็นสำหรับ 1 สัปดาห์:</p>` + aiList([['ข้าวหอมมะลิ 5 กก.', '220฿'], ['น้ำดื่มแพ็ก 12 ขวด', '60฿'], ['ไข่ไก่ 30 ฟอง', '135฿'], ['น้ำปลา + ทิชชู่', '124฿']]),
+      aiGo('shop', 'ไปหน้าสินค้า กด “จัดตะกร้าให้ฉัน”'));
+  }
+  if (kind === 'paylater') {
+    return aiAnswer('วงเงิน Pay Later ของคุณ',
+      aiList([['วงเงินทั้งหมด', baht(m.creditTotal)], ['ใช้ไปแล้ว', baht(m.creditUsed)], ['คงเหลือใช้ได้', baht(remain), 'is-low']]),
+      aiGo('paylater', 'ดูรายละเอียดวงเงิน'));
+  }
+  if (kind === 'due') {
+    return aiAnswer('ยอดครบกำหนดชำระ',
+      `<p>ยอด Pay Later จะครบกำหนดวันที่ <strong>${formatDate(m.dueDate)}</strong> แนะนำเตรียมชำระก่อนกำหนดเพื่อรักษาสิทธิประโยชน์สมาชิกนะครับ</p>`,
+      aiGo('paylater', 'ไปชำระ / ดูยอด'));
+  }
+  if (kind === 'mypoints') {
+    return aiAnswer('แต้มสะสม & ปันผลของคุณ',
+      aiList([['แต้มสะสม', ptNum(m.points) + ' แต้ม'], ['แต้มใกล้หมดอายุ', ptNum(m.pointsExpiring) + ' แต้ม', 'is-low'], ['ปันผลสะสมปีนี้', baht(m.dividend)]]),
+      aiGo('points', 'ไปแลกของรางวัล / ดูปันผล'));
+  }
+  return aiAnswer('ขออภัย', '<p>ยังไม่มีข้อมูลหัวข้อนี้ครับ</p>');
+}
+function aiRespond(kind) {
+  const merchantKinds = ['salestoday', 'bestseller', 'lowstock', 'orders', 'laterdue', 'promo'];
+  if (merchantKinds.indexOf(kind) >= 0) aiPush('#aiChatMerchant', aiAnswerMerchant(kind));
+  else aiPush('#aiChatMember', aiAnswerMember(kind));
 }
 
 /* ===================================================================
@@ -1279,10 +1676,10 @@ function lowStockText() {
 =================================================================== */
 const ADMIN = {
   branches: [
-    { id: 'b1', name: 'สาขากลาโหมกลาง',  area: 'ถนนสนามไชย เขตพระนคร',  manager: 'ร.อ. สมพงษ์ ทองดี',  status: 'open',    sales: 98400,  orders: 412, change: 6,   lowStock: 1 },
-    { id: 'b2', name: 'สาขาแจ้งวัฒนะ',    area: 'ศูนย์ราชการแจ้งวัฒนะ',  manager: 'พ.ต. วีระศักดิ์ ดีงาม', status: 'open',    sales: 128400, orders: 523, change: -12, lowStock: 3 },
-    { id: 'b3', name: 'สาขาพระราม 5',     area: 'ถนนนครอินทร์ นนทบุรี',  manager: 'ร.ท. ชัยวัฒน์ ใจเย็น',  status: 'open',    sales: 76200,  orders: 298, change: 9,   lowStock: 0 },
-    { id: 'b4', name: 'ร้านสหกรณ์ย่อย',   area: 'ภายในหน่วยงานส่วนกลาง', manager: 'จ.ส.อ. ประเสริฐ มากดี', status: 'limited', sales: 41100,  orders: 176, change: 3,   lowStock: 2 },
+    { id: 'b1', name: 'สาขากลาโหมกลาง',  area: 'ถนนสนามไชย เขตพระนคร',  manager: 'ร.อ. สมพงษ์ ทองดี',  status: 'open',    sales: 98400,  orders: 412, change: 6,   lowStock: 1, target: 95000 },
+    { id: 'b2', name: 'สาขาแจ้งวัฒนะ',    area: 'ศูนย์ราชการแจ้งวัฒนะ',  manager: 'พ.ต. วีระศักดิ์ ดีงาม', status: 'open',    sales: 128400, orders: 523, change: -12, lowStock: 3, target: 140000 },
+    { id: 'b3', name: 'สาขาพระราม 5',     area: 'ถนนนครอินทร์ นนทบุรี',  manager: 'ร.ท. ชัยวัฒน์ ใจเย็น',  status: 'open',    sales: 76200,  orders: 298, change: 9,   lowStock: 0, target: 70000 },
+    { id: 'b4', name: 'ร้านสหกรณ์ย่อย',   area: 'ภายในหน่วยงานส่วนกลาง', manager: 'จ.ส.อ. ประเสริฐ มากดี', status: 'limited', sales: 41100,  orders: 176, change: 3,   lowStock: 2, target: 50000 },
   ],
   members: [
     { name: 'สมชาย ใจดี',      unit: 'สำนักงานปลัดกระทรวงกลาโหม', spend: 18650 },
@@ -1311,20 +1708,92 @@ function adminStat(ic, accent, label, value, change, sub) {
     <div class="stat__sub stat__sub--trend">${trendBadge(change)}<span>${sub}</span></div>
   </div>`;
 }
-function renderAdminChart() {
-  let data, labels, showVal;
+/* ---- ApexCharts: แดชบอร์ดผู้บริหาร ---- */
+const ADMIN_COLORS = ['#15233f', '#2f7a52', '#b8923f', '#5b7aa8', '#9aa7bd'];
+const AXIS_GRAY = '#7a869c';
+const adminCharts = {};
+function mountChart(key, el, opts) {
+  if (!el) return;
+  if (adminCharts[key]) { adminCharts[key].destroy(); adminCharts[key] = null; }
+  const chart = new ApexCharts(el, opts);
+  chart.render();
+  adminCharts[key] = chart;
+}
+function adminTrendData() {
   if (adminPeriod === '30') {
-    data = []; for (let i = 0; i < 30; i++) data.push(Math.round(45000 + 11000 * Math.sin(i / 3.2) + 520 * i));
-    labels = data.map((_, i) => (i % 5 === 0 ? String(i + 1) : ''));
-    showVal = false;
-  } else {
-    data = state.dailySales; labels = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']; showVal = true;
+    const data = []; for (let i = 0; i < 30; i++) data.push(Math.round(45000 + 11000 * Math.sin(i / 3.2) + 520 * i));
+    return { data, labels: data.map((_, i) => String(i + 1)), dense: true };
   }
+  return { data: state.dailySales.slice(), labels: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'], dense: false };
+}
+function renderAdminTrend() {
+  const { data, labels, dense } = adminTrendData();
+  const peak = data.indexOf(Math.max(...data));
+  const avg = Math.round(data.reduce((s, v) => s + v, 0) / data.length);
+  $('#adminTrendChips').innerHTML =
+    `<span class="trendchip">${icon('trending-up')}วันพีค: <strong>${labels[peak]} · ${baht(data[peak])}</strong></span>` +
+    `<span class="trendchip">${icon('chart')}เฉลี่ย/วัน: <strong>${baht(avg)}</strong></span>`;
+  hydrateIcons($('#adminTrendChips'));
+  mountChart('trend', $('#adminTrendChart'), {
+    chart: { type: 'area', height: 300, fontFamily: 'inherit', toolbar: { show: false }, zoom: { enabled: false }, animations: { speed: 600 } },
+    series: [{ name: 'ยอดขาย', data }],
+    colors: ['#15233f'],
+    stroke: { curve: 'smooth', width: 3 },
+    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.42, opacityTo: 0.04, stops: [0, 92] } },
+    dataLabels: { enabled: false },
+    grid: { borderColor: '#eef1f6', strokeDashArray: 4, padding: { left: 10, right: 12 } },
+    xaxis: { categories: labels, tickAmount: dense ? 10 : undefined, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: AXIS_GRAY, fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { labels: { formatter: (v) => Math.round(v / 1000) + 'k', style: { colors: AXIS_GRAY, fontSize: '12px' } } },
+    markers: { size: dense ? 0 : 5, colors: ['#fff'], strokeColors: '#15233f', strokeWidth: 2, hover: { size: 7 } },
+    tooltip: { y: { formatter: (v) => baht(v) }, theme: 'light' },
+  });
+}
+function renderAdminShare() {
+  const sorted = ADMIN.branches.slice().sort((a, b) => b.sales - a.sales);
+  const total = sorted.reduce((s, b) => s + b.sales, 0);
+  mountChart('share', $('#adminShareChart'), {
+    chart: { type: 'donut', height: 300, fontFamily: 'inherit', events: { dataPointSelection: (e, c, cfg) => { const b = sorted[cfg.dataPointIndex]; if (b) openBranchDetail(b.id); } } },
+    series: sorted.map(b => b.sales),
+    labels: sorted.map(b => b.name),
+    colors: ADMIN_COLORS,
+    stroke: { width: 2, colors: ['#fff'] },
+    legend: { position: 'bottom', fontSize: '12.5px', markers: { width: 10, height: 10 }, itemMargin: { horizontal: 7, vertical: 3 } },
+    dataLabels: { enabled: true, formatter: (v) => Math.round(v) + '%', style: { fontSize: '12px', fontWeight: 700 }, dropShadow: { enabled: false } },
+    plotOptions: { pie: { expandOnClick: true, donut: { size: '66%', labels: { show: true, value: { fontSize: '16px', fontWeight: 700, color: '#15233f', formatter: (v) => baht(+v) }, total: { show: true, label: 'ยอดรวมทุกสาขา', fontSize: '12px', color: AXIS_GRAY, formatter: () => baht(total) } } } } },
+    tooltip: { y: { formatter: (v) => baht(v) } },
+  });
+}
+function renderAdminProducts() {
+  mountChart('products', $('#adminProductsChart'), {
+    chart: { type: 'bar', height: 300, fontFamily: 'inherit', toolbar: { show: false } },
+    series: [{ name: 'ขายได้', data: ADMIN.topProducts.map(t => t.sold) }],
+    colors: ADMIN_COLORS,
+    plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 5, barHeight: '58%' } },
+    dataLabels: { enabled: true, formatter: (v) => v + ' ชิ้น', textAnchor: 'start', offsetX: 6, style: { colors: ['#33415c'], fontSize: '12px', fontWeight: 600 } },
+    xaxis: { categories: ADMIN.topProducts.map(t => t.name), labels: { show: false }, axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { labels: { style: { colors: '#33415c', fontSize: '12.5px' } } },
+    legend: { show: false },
+    grid: { show: false, padding: { left: 6, right: 26 } },
+    tooltip: { y: { formatter: (v) => v + ' ชิ้น' } },
+  });
+}
+function renderAdminTrendFallback() {
+  const { data, labels } = adminTrendData();
   const max = Math.max(...data);
-  const chart = $('#adminChart');
-  chart.className = 'chart' + (adminPeriod === '30' ? ' chart--dense' : '');
-  chart.innerHTML = data.map((v, i) =>
-    `<div class="chart__col">${showVal ? `<span class="chart__val">${Math.round(v / 1000)}k</span>` : ''}<div class="chart__bar" style="height:${(v / max) * 100}%" title="${baht(v)}"></div><span class="chart__lab">${labels[i] || ''}</span></div>`).join('');
+  const el = $('#adminTrendChart');
+  if (!el) return;
+  el.className = 'chart';
+  el.innerHTML = data.map((v, i) => `<div class="chart__col"><span class="chart__val">${Math.round(v / 1000)}k</span><div class="chart__bar" style="height:${(v / max) * 100}%" title="${baht(v)}"></div><span class="chart__lab">${labels[i] || ''}</span></div>`).join('');
+}
+function renderAdminHighlights() {
+  const items = [
+    { ic: 'trending-down', tone: 'down', text: 'สาขาแจ้งวัฒนะยอดขายลดลง 12% แม้ยังเป็นสาขายอดสูงสุด — ควรจัดโปรสินค้าจำเป็นช่วงสิ้นเดือนเพื่อกระตุ้นยอด' },
+    { ic: 'trending-up', tone: 'up', text: 'สาขาพระราม 5 เติบโต 9% ต่อเนื่อง — รักษาโมเมนตัมและเพิ่มสต็อกสินค้าขายดี' },
+    { ic: 'card', tone: 'warn', text: `ยอด Pay Later ค้างชำระรวม ${baht(ADMIN.outstanding)} — มอบหมายทุกสาขาเร่งติดตามก่อนสิ้นเดือน` },
+    { ic: 'star', tone: 'neutral', text: 'น้ำดื่มแพ็ก 12 ขวด ครองอันดับ 1 ทุกสาขา — พิจารณาสั่งซื้อรวมเพื่อต่อรองราคาต้นทุน' },
+  ];
+  $('#adminHighlights').innerHTML = items.map(it =>
+    `<li class="exec-brief__item exec-brief__item--${it.tone}"><span class="exec-brief__ic">${icon(it.ic)}</span><span>${it.text}</span></li>`).join('');
 }
 function renderAdmin() {
   const totalSales = adminTotalSales();
@@ -1334,8 +1803,6 @@ function renderAdmin() {
     adminStat('clipboard', 'gold', 'ออเดอร์รวมเดือนนี้', totalOrders.toLocaleString('th-TH') + ' ออเดอร์', 5, 'ทุกสาขา') +
     adminStat('card', 'green', 'ยอด Pay Later รวม', baht(ADMIN.totalLater), 12, 'รอเก็บเงิน') +
     adminStat('alert', 'warn', 'ยอดค้างชำระ', baht(ADMIN.outstanding), -4, 'ติดตามการชำระ');
-
-  renderAdminChart();
 
   const maxSales = Math.max(...ADMIN.branches.map(b => b.sales));
   const sorted = ADMIN.branches.slice().sort((a, b) => b.sales - a.sales);
@@ -1348,12 +1815,97 @@ function renderAdmin() {
     </button>`;
   }).join('');
 
-  $('#adminTopProducts').innerHTML = ADMIN.topProducts.map((t, i) =>
-    `<li><span class="rank__no">${i + 1}</span><span class="rank__name">${t.name}</span><span class="rank__val">${t.sold} ชิ้น</span></li>`).join('');
   $('#adminTopMembers').innerHTML = ADMIN.members.map((m, i) =>
     `<li><span class="rank__no">${i + 1}</span><span class="rank__name">${m.name}<small class="rank__unit">${m.unit}</small></span><span class="rank__val">${baht(m.spend)}</span></li>`).join('');
 
-  $('#adminInsight').textContent = 'ยอดขายสาขาแจ้งวัฒนะลดลง 12% เมื่อเทียบกับสัปดาห์ก่อน แม้ยังเป็นสาขายอดสูงสุด แนะนำจัดโปรสินค้าจำเป็นช่วงสิ้นเดือนและสื่อสารผ่าน LINE OA เพื่อกระตุ้นยอด ส่วนสาขาพระราม 5 เติบโต 9% ควรรักษาโมเมนตัมและเพิ่มสต็อกสินค้าขายดี';
+  renderAdminHighlights();
+
+  if (typeof ApexCharts === 'undefined') { renderAdminTrendFallback(); return; }
+  renderAdminTrend();
+  renderAdminShare();
+  renderAdminProducts();
+}
+/* ---- ออกรายงาน PDF จริง (ดาวน์โหลดได้) ---- */
+function buildAdminReportHTML(trendImg, shareImg) {
+  const totalSales = adminTotalSales();
+  const totalOrders = ADMIN.branches.reduce((s, b) => s + b.orders, 0);
+  const sortedBranches = ADMIN.branches.slice().sort((a, b) => b.sales - a.sales);
+  const kpi = (label, val, sub) => `<div class="report-kpi"><span class="report-kpi__label">${label}</span><strong>${val}</strong><span class="report-kpi__sub">${sub}</span></div>`;
+  const branchRows = sortedBranches.map((b, i) => `<tr><td>${i + 1}. ${b.name}</td><td class="r">${baht(b.sales)}</td><td class="r">${b.orders.toLocaleString('th-TH')}</td><td class="r">${b.change >= 0 ? '+' : ''}${b.change}%</td></tr>`).join('');
+  const prodRows = ADMIN.topProducts.map((t, i) => `<tr><td>${i + 1}. ${t.name}</td><td class="r">${t.sold} ชิ้น</td></tr>`).join('');
+  const memberRows = ADMIN.members.map((m, i) => `<tr><td>${i + 1}. ${m.name} <small>(${m.unit})</small></td><td class="r">${baht(m.spend)}</td></tr>`).join('');
+  const highlights = [
+    'สาขาแจ้งวัฒนะยอดขายลดลง 12% แม้ยังเป็นสาขายอดสูงสุด — ควรจัดโปรสินค้าจำเป็นช่วงสิ้นเดือนเพื่อกระตุ้นยอด',
+    'สาขาพระราม 5 เติบโต 9% ต่อเนื่อง — รักษาโมเมนตัมและเพิ่มสต็อกสินค้าขายดี',
+    `ยอด Pay Later ค้างชำระรวม ${baht(ADMIN.outstanding)} — มอบหมายทุกสาขาเร่งติดตามก่อนสิ้นเดือน`,
+    'น้ำดื่มแพ็ก 12 ขวด ครองอันดับ 1 ทุกสาขา — พิจารณาสั่งซื้อรวมเพื่อต่อรองราคาต้นทุน',
+  ];
+  const stamp = new Date().toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' });
+  return `
+    <div class="report__head">
+      <img class="report__logo" src="images/logo.svg" alt="" />
+      <div class="report__titles">
+        <h1>รายงานสรุปผลการดำเนินงาน</h1>
+        <p>สหกรณ์กลาโหม จำกัด · ภาพรวมทุกสาขา · ประจำเดือนมิถุนายน 2569</p>
+      </div>
+      <div class="report__meta">ออกรายงานเมื่อ<br>${stamp} น.</div>
+    </div>
+    <div class="report__kpis">
+      ${kpi('ยอดขายรวมทุกสาขา', baht(totalSales), '+8% เทียบเดือนก่อน')}
+      ${kpi('ออเดอร์รวมเดือนนี้', totalOrders.toLocaleString('th-TH') + ' ออเดอร์', 'ทุกสาขา')}
+      ${kpi('ยอด Pay Later รวม', baht(ADMIN.totalLater), 'รอเก็บเงิน')}
+      ${kpi('ยอดค้างชำระ', baht(ADMIN.outstanding), 'ติดตามการชำระ')}
+    </div>
+    <div class="report__sec"><h2>แนวโน้มยอดขายรวมทุกสาขา (7 วันล่าสุด)</h2>${trendImg ? `<img class="report__chart" src="${trendImg}" alt="" />` : ''}</div>
+    <div class="report__cols">
+      <div class="report__sec"><h2>สัดส่วนยอดขายรายสาขา</h2>${shareImg ? `<img class="report__chart" src="${shareImg}" alt="" />` : ''}</div>
+      <div class="report__sec"><h2>ผลงานรายสาขา</h2>
+        <table class="report__table"><thead><tr><th>สาขา</th><th class="r">ยอดขาย</th><th class="r">ออเดอร์</th><th class="r">เทียบ</th></tr></thead><tbody>${branchRows}</tbody></table>
+      </div>
+    </div>
+    <div class="report__cols">
+      <div class="report__sec"><h2>สินค้าขายดี 5 อันดับ</h2><table class="report__table"><tbody>${prodRows}</tbody></table></div>
+      <div class="report__sec"><h2>สมาชิกใช้งานสูงสุด</h2><table class="report__table"><tbody>${memberRows}</tbody></table></div>
+    </div>
+    <div class="report__sec"><h2>สรุปประเด็นสำหรับผู้บริหาร</h2><ul class="report__list">${highlights.map(h => `<li>${h}</li>`).join('')}</ul></div>
+    <div class="report__foot">หมายเหตุ: ไม่มีบริการจัดส่ง · รับสินค้าเองที่สาขา · เอกสารนี้ออกจากระบบสหกรณ์กลาโหมออนไลน์ (Defense Coop Market)</div>
+  `;
+}
+async function exportAdminPDF() {
+  const hasLibs = typeof window.jspdf !== 'undefined' && typeof window.html2canvas !== 'undefined';
+  let trendImg = '', shareImg = '';
+  try {
+    if (adminCharts.trend) trendImg = (await adminCharts.trend.dataURI()).imgURI;
+    if (adminCharts.share) shareImg = (await adminCharts.share.dataURI()).imgURI;
+  } catch (e) { /* charts optional */ }
+
+  const sheet = document.createElement('div');
+  sheet.className = 'report';
+  sheet.innerHTML = buildAdminReportHTML(trendImg, shareImg);
+  document.body.appendChild(sheet);
+  await Promise.all([].map.call(sheet.querySelectorAll('img'), im =>
+    new Promise(res => { if (im.complete && im.naturalWidth) res(); else { im.onload = im.onerror = () => res(); } })));
+
+  if (!hasLibs) { // fallback: เปิดหน้าพิมพ์ (Save as PDF)
+    let root = $('#printRoot'); if (!root) { root = document.createElement('div'); root.id = 'printRoot'; document.body.appendChild(root); }
+    const clone = sheet.cloneNode(true); clone.style.position = 'static'; clone.style.left = '0';
+    root.innerHTML = ''; root.appendChild(clone); sheet.remove(); window.print(); return;
+  }
+
+  const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: sheet.scrollWidth });
+  sheet.remove();
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('p', 'mm', 'a4');
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  const imgW = pageW;
+  const imgH = canvas.height * imgW / canvas.width;
+  const imgData = canvas.toDataURL('image/jpeg', 0.92);
+  let heightLeft = imgH, position = 0;
+  pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH, undefined, 'FAST');
+  heightLeft -= pageH;
+  while (heightLeft > 0) { position -= pageH; pdf.addPage(); pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH, undefined, 'FAST'); heightLeft -= pageH; }
+  pdf.save('รายงานสรุปผู้บริหาร-สหกรณ์กลาโหม-มิย2569.pdf');
 }
 function openBranchDetail(id) {
   const b = ADMIN.branches.find(x => x.id === id);
@@ -1365,6 +1917,8 @@ function openBranchDetail(id) {
     <div class="modal__rows">
       <div class="modal__row"><span>สถานะสาขา</span>${branchStatusBadge(b.status)}</div>
       <div class="modal__row"><span>ยอดขายเดือนนี้</span><strong>${baht(b.sales)}</strong></div>
+      <div class="modal__row"><span>เป้าเดือนนี้</span><span>${baht(b.target)}</span></div>
+      <div class="modal__row"><span>ความคืบหน้าเทียบเป้า</span><strong class="bcard__goal-pct--${branchTone(b)}">${branchPct(b)}% ${b.sales >= b.target ? '(ถึงเป้า)' : '(ขาด ' + baht(b.target - b.sales) + ')'}</strong></div>
       <div class="modal__row"><span>จำนวนออเดอร์</span><span>${b.orders.toLocaleString('th-TH')} ออเดอร์</span></div>
       <div class="modal__row"><span>ยอด Pay Later</span><span>${baht(later)}</span></div>
       <div class="modal__row"><span>เทียบสัปดาห์ก่อน</span><span>${trendBadge(b.change)}</span></div>
@@ -1375,7 +1929,7 @@ function openBranchDetail(id) {
       <button class="btn btn--ghost" data-modal-close>ปิด</button>
       <button class="btn btn--primary" id="branchNotifyBtn">${icon('message')}แจ้งผู้จัดการสาขา</button>
     </div>`);
-  $('#branchNotifyBtn').onclick = () => { closeModal(); toast(`ส่งสรุปผลงานถึงผู้จัดการ ${b.name} แล้ว`, 'success'); };
+  $('#branchNotifyBtn').onclick = () => { closeModal(); openBranchNotify(b.id); };
 }
 function branchStatusBadge(s) {
   return s === 'limited'
@@ -1387,26 +1941,50 @@ function branchStatusBadge(s) {
    BRANCHES — จัดการสาขา (ผู้บริหาร)
 =================================================================== */
 let branchSort = 'sales';
+let branchFilter = 'all';
+function branchPct(b) { return Math.round(b.sales / b.target * 100); }
+function branchTone(b) { const p = branchPct(b); return p >= 100 ? 'ok' : p >= 80 ? 'warn' : 'low'; }
+function branchNeedsAttention(b) { return b.change < 0 || b.sales < b.target; }
+const BRANCH_FILTERS = [
+  { key: 'all', label: 'ทุกสาขา' },
+  { key: 'open', label: 'เปิดทำการ' },
+  { key: 'limited', label: 'เปิดบางส่วน' },
+  { key: 'attention', label: 'ต้องดูแล' },
+];
+function branchMatchFilter(b) {
+  if (branchFilter === 'open') return b.status === 'open';
+  if (branchFilter === 'limited') return b.status === 'limited';
+  if (branchFilter === 'attention') return branchNeedsAttention(b);
+  return true;
+}
 function renderBranches() {
   const all = ADMIN.branches;
   const total = all.reduce((s, b) => s + b.sales, 0);
-  const open = all.filter(b => b.status === 'open').length;
+  const onTarget = all.filter(b => b.sales >= b.target).length;
+  const attention = all.filter(branchNeedsAttention).length;
   $('#branchKpis').innerHTML =
     stat('building', 'navy', 'จำนวนสาขา', all.length + ' สาขา', 'ในสังกัด') +
-    stat('check-circle', 'green', 'เปิดทำการเต็มรูปแบบ', open + ' สาขา', `อีก ${all.length - open} เปิดบางส่วน`) +
+    stat('check-circle', 'green', 'ถึงเป้าเดือนนี้', onTarget + '/' + all.length + ' สาขา', `อีก ${all.length - onTarget} สาขายังไม่ถึงเป้า`) +
     stat('wallet', 'gold', 'ยอดขายรวม', baht(total), 'เดือนนี้') +
-    stat('chart', 'navy', 'เฉลี่ยต่อสาขา', baht(Math.round(total / all.length)), 'เดือนนี้');
+    stat('alert', attention ? 'warn' : 'green', 'ต้องดูแลเป็นพิเศษ', attention + ' สาขา', attention ? 'ยอดตก/ต่ำกว่าเป้า' : 'ทุกสาขาปกติ');
+
+  $('#branchFilters').innerHTML = BRANCH_FILTERS.map(f => {
+    const n = all.filter(b => { const save = branchFilter; branchFilter = f.key; const m = branchMatchFilter(b); branchFilter = save; return m; }).length;
+    return `<button class="chip ${f.key === branchFilter ? 'is-active' : ''}" data-branchfilter="${f.key}" aria-pressed="${f.key === branchFilter}">${f.label} <span class="chip__n">${n}</span></button>`;
+  }).join('');
 
   const q = ($('#branchSearch') ? $('#branchSearch').value : '').trim().toLowerCase();
-  let list = all.filter(b => !q || b.name.toLowerCase().includes(q) || b.manager.toLowerCase().includes(q));
+  let list = all.filter(b => branchMatchFilter(b) && (!q || b.name.toLowerCase().includes(q) || b.manager.toLowerCase().includes(q)));
   list.sort((a, b) => branchSort === 'change' ? b.change - a.change : b.sales - a.sales);
-  const maxSales = Math.max(...all.map(b => b.sales));
   $('#branchEmpty').hidden = list.length > 0;
-  $('#branchGrid').innerHTML = list.map(b => branchCard(b, maxSales)).join('');
+  $('#branchGrid').innerHTML = list.map(branchCard).join('');
 }
-function branchCard(b, maxSales) {
-  const pct = Math.round(b.sales / maxSales * 100);
-  return `<article class="bcard">
+function branchCard(b) {
+  const pct = branchPct(b);
+  const tone = branchTone(b);
+  const attention = branchNeedsAttention(b);
+  return `<article class="bcard ${attention ? 'bcard--attention' : ''}">
+    ${attention ? `<span class="bcard__flag">${icon('alert')}ต้องดูแล</span>` : ''}
     <div class="bcard__head">
       <span class="bcard__ic">${icon('building')}</span>
       <div class="bcard__title"><strong>${b.name}</strong><span>${b.area}</span></div>
@@ -1417,15 +1995,82 @@ function branchCard(b, maxSales) {
       <div class="bcard__metric"><label>ยอดขายเดือนนี้</label><div class="bcard__sales"><strong>${baht(b.sales)}</strong>${trendBadge(b.change)}</div></div>
       <div class="bcard__metric bcard__metric--right"><label>ออเดอร์</label><strong>${b.orders.toLocaleString('th-TH')}</strong></div>
     </div>
-    <div class="bcard__bar"><span style="width:${pct}%"></span></div>
+    <div class="bcard__goal">
+      <div class="bcard__goal-top"><span>ความคืบหน้าเทียบเป้า</span><strong class="bcard__goal-pct bcard__goal-pct--${tone}">${pct}%</strong></div>
+      <div class="bcard__bar bcard__bar--${tone}"><span style="width:${Math.min(100, pct)}%"></span></div>
+      <div class="bcard__goal-sub">เป้า ${baht(b.target)} · ${b.sales >= b.target ? 'ถึงเป้าแล้ว' : 'ขาดอีก ' + baht(b.target - b.sales)}</div>
+    </div>
     <div class="bcard__foot">
       <span class="bcard__low">${b.lowStock > 0 ? icon('alert') + 'สินค้าใกล้หมด ' + b.lowStock + ' รายการ' : icon('check-circle') + 'สต็อกปกติ'}</span>
     </div>
     <div class="bcard__actions">
-      <button class="btn btn--outline btn--sm" data-branch="${b.id}">${icon('chart')}ดูรายละเอียด</button>
+      <button class="btn btn--outline btn--sm" data-branch="${b.id}">${icon('chart')}รายละเอียด</button>
+      <button class="btn btn--outline btn--sm" data-branchtarget="${b.id}">${icon('trending-up')}ตั้งเป้า</button>
       <button class="btn btn--primary btn--sm" data-branchnotify="${b.id}">${icon('message')}แจ้งผู้จัดการ</button>
     </div>
   </article>`;
+}
+function openBranchTarget(id) {
+  const b = ADMIN.branches.find(x => x.id === id);
+  if (!b) return;
+  const presets = [Math.round(b.sales / 1000) * 1000, b.target, Math.round(b.sales * 1.1 / 1000) * 1000];
+  openModal(`
+    <h3 class="modal__title">${icon('trending-up')} ตั้งเป้ายอดขาย</h3>
+    <p class="modal__desc">${b.name} · กำหนดเป้ายอดขายประจำเดือน</p>
+    <div class="modal__rows">
+      <div class="modal__row"><span>ยอดขายปัจจุบัน</span><strong>${baht(b.sales)}</strong></div>
+      <div class="modal__row"><span>เป้าเดิม</span><span>${baht(b.target)}</span></div>
+    </div>
+    <label class="formfield">
+      <span class="formfield__label">เป้ายอดขายใหม่ (บาท)</span>
+      <input type="number" id="branchTargetInput" class="formfield__input" value="${b.target}" min="1000" step="1000" inputmode="numeric" />
+    </label>
+    <div class="chips" style="margin:10px 0 4px">
+      ${Array.from(new Set(presets)).map(v => `<button class="chip" data-targetpreset="${v}">${baht(v)}</button>`).join('')}
+    </div>
+    <div class="modal__actions" style="margin-top:16px">
+      <button class="btn btn--ghost" data-modal-close>ยกเลิก</button>
+      <button class="btn btn--primary" id="saveBranchTargetBtn">${icon('check')}บันทึกเป้า</button>
+    </div>`);
+  $$('#modalBox [data-targetpreset]').forEach(btn => btn.onclick = () => { $('#branchTargetInput').value = btn.dataset.targetpreset; });
+  $('#saveBranchTargetBtn').onclick = () => {
+    const v = Math.round(Number($('#branchTargetInput').value));
+    if (!v || v < 1000) { toast('กรุณากำหนดเป้าอย่างน้อย 1,000 บาท', 'warning'); return; }
+    b.target = v; closeModal(); renderBranches();
+    toast(`ตั้งเป้ายอดขาย ${b.name} เป็น ${baht(v)} แล้ว`, 'success');
+  };
+}
+function openBranchNotify(id) {
+  const b = ADMIN.branches.find(x => x.id === id);
+  if (!b) return;
+  const pct = branchPct(b);
+  const suggested = b.sales < b.target
+    ? `เรียน ${b.manager}\nยอดขายเดือนนี้อยู่ที่ ${pct}% ของเป้า ขอให้เร่งจัดโปรสินค้าจำเป็นและสื่อสารผ่าน LINE OA เพื่อกระตุ้นยอดก่อนสิ้นเดือนครับ`
+    : `เรียน ${b.manager}\nยอดขายเดือนนี้ทำได้ ${pct}% ของเป้า ขอชื่นชมผลงานและขอให้รักษามาตรฐานการบริการต่อไปครับ`;
+  const quicks = ['เร่งกระตุ้นยอดก่อนสิ้นเดือน', 'ติดตามยอด Pay Later ค้างชำระ', 'เติมสต็อกสินค้าขายดี', 'ส่งรายงานผลประจำสัปดาห์'];
+  openModal(`
+    <h3 class="modal__title">${icon('message')} แจ้งผู้จัดการสาขา</h3>
+    <p class="modal__desc">ถึง <strong>${b.manager}</strong> · ${b.name}</p>
+    <div class="chips" style="margin-bottom:10px">
+      ${quicks.map(q => `<button class="chip" data-quickdirective="${q}">${q}</button>`).join('')}
+    </div>
+    <label class="formfield">
+      <span class="formfield__label">ข้อความสั่งการ</span>
+      <textarea id="branchNotifyText" class="formfield__input" rows="4" style="resize:vertical">${suggested}</textarea>
+    </label>
+    <div class="callout callout--info callout--sm" style="margin:12px 0 14px">${icon('info')}<span>ข้อความจะถูกส่งถึงผู้จัดการสาขาผ่านระบบแจ้งเตือนภายใน</span></div>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" data-modal-close>ยกเลิก</button>
+      <button class="btn btn--primary" id="sendBranchNotifyBtn">${icon('send')}ส่งข้อความ</button>
+    </div>`);
+  $$('#modalBox [data-quickdirective]').forEach(btn => btn.onclick = () => {
+    const ta = $('#branchNotifyText'); ta.value = `เรียน ${b.manager}\n${btn.dataset.quickdirective}ครับ`;
+  });
+  $('#sendBranchNotifyBtn').onclick = (e) => {
+    const btn = e.currentTarget; btn.disabled = true; btn.classList.add('is-loading');
+    btn.innerHTML = icon('refresh') + 'กำลังส่ง...';
+    setTimeout(() => { closeModal(); toast(`ส่งข้อความถึงผู้จัดการ ${b.name} เรียบร้อยแล้ว`, 'success'); }, 950);
+  };
 }
 
 /* ===================================================================
@@ -1467,13 +2112,24 @@ function bindEvents() {
     const gocat = e.target.closest('[data-gocat]'); if (gocat) { activeCategory = gocat.dataset.gocat; navigate('shop'); return; }
     const cp = e.target.closest('[data-copy]');     if (cp) { copyText(cp.dataset.copy); return; }
     const qr = e.target.closest('[data-qr]');       if (qr) { showQR(qr.dataset.qr); return; }
+    const tgl = e.target.closest('[data-toggle-order]'); if (tgl) {
+      const card = tgl.closest('.order'); const det = card.querySelector('.order__details');
+      const willOpen = det.hidden; det.hidden = !willOpen;
+      tgl.setAttribute('aria-expanded', String(willOpen));
+      tgl.querySelector('.order__toggle-label').textContent = willOpen ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด';
+      return;
+    }
+    const bill = e.target.closest('[data-bill]');   if (bill) { showInvoice(bill.dataset.bill); return; }
+    if (e.target.closest('[data-print-invoice]')) { printInvoice(); return; }
     const mp = e.target.closest('[data-map]');      if (mp) { const b = state.branches.find(x => x.id === mp.dataset.map); toast('เปิดแผนที่: ' + b.name + ' (' + b.area + ')'); return; }
     const ln = e.target.closest('[data-line]');     if (ln) { toast('กำลังเปิดแชท LINE กับร้านสหกรณ์...', 'line'); return; }
     const stk = e.target.closest('[data-stock]'); if (stk) { adjustStock(stk.dataset.stock, Number(stk.dataset.d)); return; }
     const rstk = e.target.closest('[data-restock]'); if (rstk) { restock(rstk.dataset.restock); return; }
     const sset = e.target.closest('[data-setstock]'); if (sset) { openSetStock(sset.dataset.setstock); return; }
     const ic = e.target.closest('[data-invcat]'); if (ic) { invCategory = ic.dataset.invcat; renderInventory(); return; }
-    const bn = e.target.closest('[data-branchnotify]'); if (bn) { const b = ADMIN.branches.find(x => x.id === bn.dataset.branchnotify); toast(`ส่งข้อความถึงผู้จัดการ ${b.name} แล้ว`, 'success'); return; }
+    const btg = e.target.closest('[data-branchtarget]'); if (btg) { openBranchTarget(btg.dataset.branchtarget); return; }
+    const bn = e.target.closest('[data-branchnotify]'); if (bn) { openBranchNotify(bn.dataset.branchnotify); return; }
+    const bf = e.target.closest('[data-branchfilter]'); if (bf) { branchFilter = bf.dataset.branchfilter; renderBranches(); return; }
     const bs = e.target.closest('[data-branchsort]'); if (bs) {
       branchSort = bs.dataset.branchsort;
       $$('#branchSort .seg__btn').forEach(x => { const on = x.dataset.branchsort === branchSort; x.classList.toggle('is-active', on); x.setAttribute('aria-pressed', String(on)); });
@@ -1483,7 +2139,8 @@ function bindEvents() {
     const pd = e.target.closest('[data-period]'); if (pd) {
       adminPeriod = pd.dataset.period;
       $$('#adminPeriod .seg__btn').forEach(b => { const on = b.dataset.period === adminPeriod; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
-      renderAdminChart(); return;
+      if (typeof ApexCharts === 'undefined') renderAdminTrendFallback(); else renderAdminTrend();
+      return;
     }
     const vv = e.target.closest('[data-invview]'); if (vv) {
       invView = vv.dataset.invview;
@@ -1512,6 +2169,17 @@ function bindEvents() {
   $('#redeemPointsBtn').addEventListener('click', redeemPoints);
   $('#seeRewardsBtn').addEventListener('click', () => $('#rewardsGrid').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('#adminReportBtn').addEventListener('click', () => toast('ส่งรายงานสรุปประจำเดือนให้ผู้จัดการทุกสาขาแล้ว', 'success'));
+  const adminExportBtn = $('#adminExportBtn');
+  if (adminExportBtn) adminExportBtn.addEventListener('click', async (e) => {
+    const b = e.currentTarget; if (b.disabled) return;
+    const html = b.innerHTML; b.disabled = true; b.classList.add('is-loading');
+    b.innerHTML = icon('refresh') + 'กำลังสร้าง PDF...';
+    try { await exportAdminPDF(); toast('ดาวน์โหลดรายงานสรุปผู้บริหาร (PDF) เรียบร้อยแล้ว', 'success'); }
+    catch (err) { console.error('exportAdminPDF error', err); toast('สร้างรายงานไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error'); }
+    finally { b.disabled = false; b.classList.remove('is-loading'); b.innerHTML = html; }
+  });
+  const adminAnnounceBtn2 = $('#adminAnnounceBtn2');
+  if (adminAnnounceBtn2) adminAnnounceBtn2.addEventListener('click', () => toast('แจ้งผู้จัดการทุกสาขาให้เร่งกระตุ้นยอดช่วงสิ้นเดือนแล้ว', 'success'));
   $('#branchAnnounceBtn').addEventListener('click', () => toast('ส่งประกาศถึงผู้จัดการทุกสาขาเรียบร้อยแล้ว', 'success'));
   $('#branchSearch').addEventListener('input', renderBranches);
   $('#invBulkBtn').addEventListener('click', bulkRestock);
